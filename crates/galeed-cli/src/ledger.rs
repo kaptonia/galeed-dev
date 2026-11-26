@@ -369,7 +369,9 @@ mod tests {
         let both = dir(&opts(&["--ledger", "/l", "--data", "/d"]), root).err().expect("both is misuse");
         assert_eq!(both.said, crate::out::Said::AtMostOne);
         assert_eq!(both.subject.spelled(), "--ledger --data");
-        assert_eq!(dir(&opts(&["--ledger", "/l"]), root).ok(), Some(PathBuf::from("/l")));
+        if cfg!(unix) {
+            assert_eq!(dir(&opts(&["--ledger", "/l"]), root).ok(), Some(PathBuf::from("/l")));
+        }
     }
 
     #[test]

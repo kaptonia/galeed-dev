@@ -558,7 +558,7 @@ mod whole_reads {
                         for l in code.lines().filter(|l| !l.trim_start().starts_with("//")) {
                             for (i, _) in l.match_indices(mark.as_str()) {
                                 let name: String = l[i + mark.len()..].chars().take_while(|c| c.is_ascii_alphanumeric()).collect();
-                                let at = format!("{krate}/{}:{name}", p.strip_prefix(&root).unwrap().display());
+                                let at = format!("{krate}/{}:{name}", p.strip_prefix(&root).unwrap().display().to_string().replace('\\', "/"));
                                 if !name.is_empty() && !found.contains(&at) {
                                     found.push(at);
                                 }

@@ -236,11 +236,11 @@ pub(super) fn begun(tag: &str) -> (PathBuf, String, String, String, String, Stri
     let root = scratch(tag);
     let kf = root.join("judge.key");
     let hex = "51".repeat(32);
-    std::fs::write(&kf, &hex).unwrap();
-    #[cfg(unix)]
     {
-        use std::os::unix::fs::PermissionsExt;
-        std::fs::set_permissions(&kf, std::fs::Permissions::from_mode(0o600)).unwrap();
+        use std::io::Write;
+        let mut o = galeed_os::Options::new();
+        o.write(true).create_new(true);
+        galeed_os::owner_only(&mut o).open(&kf).unwrap().write_all(hex.as_bytes()).unwrap();
     }
     let me = galeed::hexform::encode(&galeed::cryptox::Privkey::from_bytes(&<[u8; 32]>::try_from(galeed::hexform::decode(&format!("0x{hex}")).unwrap()).unwrap()).unwrap().address());
     let st = root.join("statement.md");

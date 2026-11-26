@@ -48,6 +48,7 @@ fn scratch(tag: &str) -> PathBuf {
 enum Reach {
     Owner,
     OwnerReadOnly,
+    #[cfg(unix)]
     Everyone,
 }
 
@@ -57,6 +58,7 @@ fn lay(p: &Path, bytes: &[u8], reach: Reach) {
     galeed_os::owner_only(&mut o).open(p).unwrap().write_all(bytes).unwrap();
     match reach {
         Reach::Owner => {}
+        #[cfg(unix)]
         Reach::Everyone => galeed_os::open_to_others(p, false).unwrap(),
         Reach::OwnerReadOnly => {
             let mut perms = std::fs::metadata(p).unwrap().permissions();
@@ -366,6 +368,7 @@ fn a_key_file_only_its_owner_can_read_gives_the_key() {
 }
 
 #[test]
+#[cfg(unix)]
 fn every_other_key_file_is_a_misuse_by_name() {
     let d = scratch("key-bad");
     std::fs::write(d.join("s.md"), "statement").unwrap();
@@ -487,6 +490,7 @@ fn a_word_not_among_the_arguments_is_named_by_its_length_alone() {
 }
 
 #[test]
+#[cfg(unix)]
 fn every_file_holding_a_secret_is_read_under_one_gate() {
     let d = scratch("secret-files");
     let from = Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/data");

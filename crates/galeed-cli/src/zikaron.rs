@@ -566,13 +566,13 @@ mod tests {
     fn three_layers_three_absences() {
         let home = bed("layers");
         assert_eq!(find(&home, None).absent(), Some(ABSENT_NOT_CONNECTED));
-        let default_at = home.join(default_dir());
+        let default_at = default_at(&home);
         machine(&default_at, 0);
         assert_eq!(find(&home, None).absent(), Some(ABSENT_NO_KITS));
         machine(&default_at, 2);
         assert_eq!(find(&home, None), Found::At { dir: default_at.clone(), layer: Layer::Default, kits: 2 });
         assert_eq!(kits(&find(&home, None)).len(), 2);
-        std::fs::write(home.join(pointer_file()), galeed_os::machine::pointer_bytes(&std::env::temp_dir().join(format!("这一处不存在-{}", std::process::id())), &home)).unwrap();
+        std::fs::write({ let p = pointer_at(&home); std::fs::create_dir_all(p.parent().unwrap()).unwrap(); p }, galeed_os::machine::pointer_bytes(&std::env::temp_dir().join(format!("这一处不存在-{}", std::process::id())), pointer_at(&home).parent().unwrap())).unwrap();
         assert_eq!(find(&home, None).absent(), Some(ABSENT_POINTER_STALE), "不退缺省");
         let typed = bed("typed");
         machine(&typed, 3);
@@ -664,12 +664,12 @@ mod tests {
     #[test]
     fn the_index_form_is_the_literal_and_a_kit_lives_at_its_path() {
         let home = bed("literal");
-        let at = home.join(default_dir());
+        let at = default_at(&home);
         std::fs::create_dir_all(at.join("kits")).unwrap();
         std::fs::write(at.join(index_path()), r#"{"form":1,"kits":[{"id":"k"}]}"#).unwrap();
         assert_eq!(find(&home, None), Found::NotConnected, "整数形不认");
         let kit = home.join("家里/kits/k");
-        std::fs::write(at.join(index_path()), format!(r#"{{"form":"{}","kits":[{{"id":"k","path":"{}","created":1,"unknown":[1]}}]}}"#, index_form(), kit.display())).unwrap();
+        std::fs::write(at.join(index_path()), format!(r#"{{"form":"{}","kits":[{{"id":"k","path":"{}","created":1,"unknown":[1]}}]}}"#, index_form(), kit.display().to_string().replace('\\', "\\\\"))).unwrap();
         let found = find(&home, None);
         assert!(found.connected());
         assert_eq!(kit_row(&found, "k").and_then(|r| kit_dir(&r)), Some(kit));

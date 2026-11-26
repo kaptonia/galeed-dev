@@ -170,6 +170,7 @@ mod tests {
         let id = file_id(&f).unwrap();
         assert!(same_file(&id, &p));
         std::fs::write(d.join("g"), b"").unwrap();
+        drop(f);
         replace(&d.join("g"), &p).unwrap();
         assert!(!same_file(&id, &p), "换过即不是同一档");
         assert!(!same_file(&id, &d.join("absent")));

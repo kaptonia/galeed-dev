@@ -778,7 +778,7 @@ mod tests {
                     let text = std::fs::read_to_string(&p).unwrap();
                     let named: Vec<&str> = ["Wide::WholeCase", "Wide::OwnProposal"].into_iter().filter(|w| text.contains(w)).collect();
                     if !named.is_empty() || text.contains("Subject::Named(") {
-                        hits.push(format!("{}:{}", p.strip_prefix(&root).unwrap().display(), named.join("+")));
+                        hits.push(format!("{}:{}", p.strip_prefix(&root).unwrap().display().to_string().replace('\\', "/"), named.join("+")));
                     }
                 }
             }

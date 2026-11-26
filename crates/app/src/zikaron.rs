@@ -273,19 +273,19 @@ mod tests {
     fn the_three_layers_are_taken_in_order_and_the_first_that_stands_wins() {
         let home = bed("layers");
         assert_eq!(find(&home, None), Found::NotConnected);
-        let default_at = home.join(default_dir());
+        let default_at = galeed_cli::zikaron::default_at(&home);
         machine(&default_at, 2);
         assert_eq!(find(&home, None), Found::At { dir: default_at.clone(), layer: Layer::Default, kits: 2 });
         let moved = bed("moved");
         machine(&moved, 1);
-        std::fs::write(home.join(pointer_file()), galeed_os::machine::pointer_bytes(&moved, &home)).unwrap();
+        std::fs::write({ let p = galeed_cli::zikaron::pointer_at(&home); std::fs::create_dir_all(p.parent().unwrap()).unwrap(); p }, galeed_os::machine::pointer_bytes(&moved, galeed_cli::zikaron::pointer_at(&home).parent().unwrap())).unwrap();
         assert_eq!(find(&home, None), Found::At { dir: moved.clone(), layer: Layer::Pointer, kits: 1 });
-        let inside = home.join("zk-machine");
+        let inside = galeed_cli::zikaron::pointer_at(&home).parent().unwrap().join("zk-machine");
         machine(&inside, 4);
-        std::fs::write(home.join(pointer_file()), b"zk-machine\n").unwrap();
+        std::fs::write({ let p = galeed_cli::zikaron::pointer_at(&home); std::fs::create_dir_all(p.parent().unwrap()).unwrap(); p }, b"zk-machine\n").unwrap();
         assert_eq!(find(&home, None), Found::At { dir: inside.clone(), layer: Layer::Pointer, kits: 4 }, "a relative pointer is read inside its folder");
-        std::fs::write(home.join(pointer_file()), b"../zk-machine\n").unwrap();
-        assert_eq!(find(&home, None), Found::PointerStale { pointer: home.join(pointer_file()) }, "a relative pointer leaving its folder does not read");
+        std::fs::write({ let p = galeed_cli::zikaron::pointer_at(&home); std::fs::create_dir_all(p.parent().unwrap()).unwrap(); p }, b"../zk-machine\n").unwrap();
+        assert_eq!(find(&home, None), Found::PointerStale { pointer: { let p = galeed_cli::zikaron::pointer_at(&home); std::fs::create_dir_all(p.parent().unwrap()).unwrap(); p } }, "a relative pointer leaving its folder does not read");
         let typed = bed("typed");
         machine(&typed, 3);
         assert_eq!(find(&home, Some(&typed.display().to_string())), Found::At { dir: typed, layer: Layer::Settings, kits: 3 });
@@ -308,9 +308,9 @@ mod tests {
     #[test]
     fn a_pointer_that_points_nowhere_says_so_and_never_falls_back() {
         let home = bed("stale");
-        machine(&home.join(default_dir()), 5);
-        std::fs::write(home.join(pointer_file()), galeed_os::machine::pointer_bytes(&std::env::temp_dir().join(format!("这一处不存在-{}", std::process::id())), &home)).unwrap();
-        assert_eq!(find(&home, None), Found::PointerStale { pointer: home.join(pointer_file()) });
+        machine(&galeed_cli::zikaron::default_at(&home), 5);
+        std::fs::write({ let p = galeed_cli::zikaron::pointer_at(&home); std::fs::create_dir_all(p.parent().unwrap()).unwrap(); p }, galeed_os::machine::pointer_bytes(&std::env::temp_dir().join(format!("这一处不存在-{}", std::process::id())), galeed_cli::zikaron::pointer_at(&home).parent().unwrap())).unwrap();
+        assert_eq!(find(&home, None), Found::PointerStale { pointer: { let p = galeed_cli::zikaron::pointer_at(&home); std::fs::create_dir_all(p.parent().unwrap()).unwrap(); p } });
         assert_eq!(find(&home, None).key(), SAYS_STALE);
         assert!(!find(&home, None).connected());
         let _ = std::fs::remove_dir_all(&home);
@@ -319,7 +319,7 @@ mod tests {
     #[test]
     fn an_index_with_no_kits_is_connected_but_empty_and_a_wrong_form_is_not_connected() {
         let home = bed("empty");
-        let at = home.join(default_dir());
+        let at = galeed_cli::zikaron::default_at(&home);
         machine(&at, 0);
         assert_eq!(find(&home, None).key(), SAYS_NO_KITS, "接上了而索引空:第三种缺席");
         assert!(find(&home, None).connected());
