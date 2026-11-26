@@ -128,7 +128,7 @@ fn scan(dir: &std::path::Path, node: u16, proxy: Option<&str>, env: &[(&str, Str
             galeed_os::owner_only(&mut o).open(&dir.join("judge.key")).expect("the key file").write_all(&std::fs::read(from.join("judge.key")).expect("the key")).expect("its bytes");
         }
         std::fs::copy(from.join("statement.md"), dir.join("statement.md")).expect("the statement");
-        let made = Command::new(BIN).args(["init", "--data", "~/b", "--key-file", "judge.key", "--statement", "statement.md"]).current_dir(dir).env("HOME", dir).output().expect("galeed runs");
+        let made = Command::new(BIN).args(["init", "--data", "~/b", "--key-file", "judge.key", "--statement", "statement.md"]).current_dir(dir).env(galeed_os::HOME_VAR, dir).output().expect("galeed runs");
         assert_eq!(made.status.code(), Some(0), "{}", String::from_utf8_lossy(&made.stderr));
     }
     let endpoint = format!("http://node.invalid:{node}/");
@@ -137,7 +137,7 @@ fn scan(dir: &std::path::Path, node: u16, proxy: Option<&str>, env: &[(&str, Str
         args.extend(["--proxy", p]);
     }
     let mut c = Command::new(BIN);
-    c.args(&args).current_dir(dir).env("HOME", dir).env_remove("https_proxy").env_remove("HTTPS_PROXY").env_remove("http_proxy").env_remove("HTTP_PROXY").env_remove("all_proxy").env_remove("ALL_PROXY");
+    c.args(&args).current_dir(dir).env(galeed_os::HOME_VAR, dir).env_remove("https_proxy").env_remove("HTTPS_PROXY").env_remove("http_proxy").env_remove("HTTP_PROXY").env_remove("all_proxy").env_remove("ALL_PROXY");
     for (k, v) in env {
         c.env(k, v);
     }
@@ -205,7 +205,7 @@ fn any_other_proxy_is_misuse() {
         assert_eq!((r.code, r.out.is_empty()), (2, true), "{bad:?}: {}", r.err);
         assert!(r.err.lines().next().unwrap_or("").contains("--proxy"), "{bad:?}: {}", r.err);
     }
-    let r = Command::new(BIN).args(["anchor", "--data", "~/b", "--root", "0x7e5f4552091a69125d5dfcb7b8c2659029395bdf", "--rpc", "http://127.0.0.1:1/", "--proxy", "proxy.example:8080"]).current_dir(&dir).env("HOME", &dir).output().expect("galeed runs");
+    let r = Command::new(BIN).args(["anchor", "--data", "~/b", "--root", "0x7e5f4552091a69125d5dfcb7b8c2659029395bdf", "--rpc", "http://127.0.0.1:1/", "--proxy", "proxy.example:8080"]).current_dir(&dir).env(galeed_os::HOME_VAR, &dir).output().expect("galeed runs");
     assert_eq!((r.status.code(), r.stdout.is_empty()), (Some(2), true), "anchor takes the same flag");
     let _ = std::fs::remove_dir_all(&dir);
 }

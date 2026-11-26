@@ -16,7 +16,7 @@ fn scratch(tag: &str) -> PathBuf {
 }
 
 fn run(root: &Path, args: &[&str]) -> (i32, Value, String) {
-    let out = Command::new(BIN).args(args).current_dir(root).env("HOME", root).env("LANG", "en_US.UTF-8").env("GALEED_DESK_TIMEOUT_SECS", "2").output().unwrap();
+    let out = Command::new(BIN).args(args).current_dir(root).env(galeed_os::HOME_VAR, root).env("LANG", "en_US.UTF-8").env("GALEED_DESK_TIMEOUT_SECS", "2").output().unwrap();
     let raw = format!("$ galeed {}\nexit {}\n{}{}\n", args.join(" "), out.status.code().unwrap_or(-1), String::from_utf8_lossy(&out.stdout), String::from_utf8_lossy(&out.stderr));
     (out.status.code().unwrap_or(-1), json::read_open(&out.stdout).unwrap_or(Value::Null), raw)
 }

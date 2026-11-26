@@ -495,7 +495,7 @@ fn token_chain(o: &Opts, d: &std::path::Path) -> Result<Result<u64, Value>, Misu
         let said = cmd::chain(o)?;
         return Ok(Ok(chain_taken(Some(said)).unwrap_or(said)));
     }
-    let account = crate::register::account_now().ok().flatten().map(|a| crate::account::root_of(d, &a));
+    let account = crate::register::view().ok().and_then(|v| crate::identity::now_row(&v)).and_then(|(row, seat)| row.current(seat)).map(|a| crate::account::root_of(d, &a.hex()));
     Ok(crate::tokens::chain_of(d, account.as_deref()).map_err(|r| ruled(&r)))
 }
 

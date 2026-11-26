@@ -17,7 +17,7 @@ fn run(dir: &Path, args: &[&str]) -> (i32, Vec<u8>, String) {
     let o = Command::new(BIN)
         .args(args)
         .current_dir(dir)
-        .env("HOME", dir)
+        .env(galeed_os::HOME_VAR, dir)
         .env("LC_ALL", "C")
         .env_remove("LC_MESSAGES")
         .env_remove("LANG")

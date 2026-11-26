@@ -137,7 +137,7 @@ fn mcp_given_a_flag_is_misuse() {
 #[cfg(unix)]
 fn session_in(extra: &[&str], home: &std::path::Path, lines: &[&str]) -> Vec<Value> {
     let mut cmd = Command::new(BIN);
-    cmd.arg("mcp").args(extra).env("HOME", home).env("LANG", "en_US.UTF-8").current_dir(home).stdin(Stdio::piped()).stdout(Stdio::piped()).stderr(Stdio::null());
+    cmd.arg("mcp").args(extra).env(galeed_os::HOME_VAR, home).env("LANG", "en_US.UTF-8").current_dir(home).stdin(Stdio::piped()).stdout(Stdio::piped()).stderr(Stdio::null());
     if let Some(pass) = galeed_os::machine::of(home).ok().and_then(|(m, _)| sealed_machine::pass_of(&m)) {
         cmd.env(galeed_seal::credential::PASS_ENV, pass);
     }
@@ -191,7 +191,7 @@ fn the_key_road_goes_before_the_credential_and_the_desktop() {
     let plain = root.join("plain");
     let run = |args: &[&str]| {
         let mut c = Command::new(BIN);
-        c.args(args).env("HOME", &home).current_dir(&home);
+        c.args(args).env(galeed_os::HOME_VAR, &home).current_dir(&home);
         sealed_machine::with_pass(&mut c, &home, args);
         c.output().unwrap()
     };

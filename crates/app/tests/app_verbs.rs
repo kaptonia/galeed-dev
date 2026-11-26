@@ -25,7 +25,7 @@ impl Bench {
 
     fn run(&self, args: &[&str]) -> (i32, Value, String) {
         let mut cmd = Command::new(BIN);
-        cmd.args(args).current_dir(&self.root).env("HOME", &self.root).env("LANG", "en_US.UTF-8");
+        cmd.args(args).current_dir(&self.root).env(galeed_os::HOME_VAR, &self.root).env("LANG", "en_US.UTF-8");
         sealed_machine::with_pass(&mut cmd, &self.root, args);
         let out = cmd.output().unwrap();
         let v = json::read_open(&out.stdout).unwrap_or(Value::Null);
@@ -283,7 +283,7 @@ fn every_path_flag_of_every_desk_verb_lands_under_home() {
                 }
             }
             let mut cmd = Command::new(BIN);
-            cmd.args(&args).current_dir(&w).env("HOME", &home).env("LANG", "en_US.UTF-8");
+            cmd.args(&args).current_dir(&w).env(galeed_os::HOME_VAR, &home).env("LANG", "en_US.UTF-8");
             sealed_machine::with_pass(&mut cmd, &w, &args);
             let out = cmd.output().unwrap();
             pairs += 1;

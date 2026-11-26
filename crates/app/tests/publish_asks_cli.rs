@@ -15,7 +15,7 @@ fn walk(name: &str, text: &str) {
 
 fn run_noting(root: &Path, args: &[&str], asks: Option<&Path>) -> (i32, String, String) {
     let mut c = Command::new(BIN);
-    c.args(args).current_dir(root).env("HOME", root).env("LANG", "en_US.UTF-8").env("GALEED_DESK_TIMEOUT_SECS", "2").env_remove(galeed_cli::names::ASKS_OUT);
+    c.args(args).current_dir(root).env(galeed_os::HOME_VAR, root).env("LANG", "en_US.UTF-8").env("GALEED_DESK_TIMEOUT_SECS", "2").env_remove(galeed_cli::names::ASKS_OUT);
     if let Some(p) = asks {
         c.env(galeed_cli::names::ASKS_OUT, p);
     }

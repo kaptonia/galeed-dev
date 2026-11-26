@@ -16,7 +16,7 @@ struct Ran {
 fn run(args: &[&str]) -> Ran {
     let home = own_home();
     let mut c = Command::new(BIN);
-    c.args(args).current_dir(&home).env("HOME", &home);
+    c.args(args).current_dir(&home).env(galeed_os::HOME_VAR, &home);
     for k in ["LC_ALL", "LC_MESSAGES", "LANG", "LANGUAGE"] {
         c.env_remove(k);
     }
@@ -63,11 +63,11 @@ fn anchor_over_a_ledger(value: &str) -> Ran {
         galeed_os::owner_only(&mut o).open(&key).expect("the key file").write_all(&std::fs::read(from.join("judge.key")).expect("the key")).expect("its bytes");
     }
     std::fs::copy(from.join("statement.md"), home.join("statement.md")).expect("the statement");
-    let made = Command::new(BIN).args(["init", "--data", "~/data", "--key-file", "judge.key", "--statement", "statement.md"]).current_dir(&home).env("HOME", &home).output().expect("runs");
+    let made = Command::new(BIN).args(["init", "--data", "~/data", "--key-file", "judge.key", "--statement", "statement.md"]).current_dir(&home).env(galeed_os::HOME_VAR, &home).output().expect("runs");
     assert_eq!(made.status.code(), Some(0), "{}", String::from_utf8_lossy(&made.stderr));
     lay(&home.join("chain.json"), br#"{"chains":[{"chainId":31337,"fromBlock":0,"registries":["0x5fbdb2315678afecb367f032d93f642f64180aa3"],"senders":[],"toBlock":4}]}"#);
     let mut c = Command::new(BIN);
-    c.args(["audit", "--data", "~/data", "--root", ROOT, "--basis", "chain.json", "--rpc", value]).current_dir(&home).env("HOME", &home);
+    c.args(["audit", "--data", "~/data", "--root", ROOT, "--basis", "chain.json", "--rpc", value]).current_dir(&home).env(galeed_os::HOME_VAR, &home);
     for k in ["LC_ALL", "LC_MESSAGES", "LANG", "LANGUAGE"] {
         c.env_remove(k);
     }

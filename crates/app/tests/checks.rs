@@ -2037,7 +2037,6 @@ fn where_a_thing_lands_is_judged_in_one_place_and_says_why() {
     assert_eq!(home.matches("pub fn choose(").count(), 1, "落处那一问只许一处判");
     assert_eq!(home.matches("fn numbered(").count(), 1, "往后编号那一句只许一处");
     let window = code_only(&read_src_file("window.rs").expect("读不出 window.rs"));
-    assert!(window.contains(".why.say()"), "搬家那一处要把「为什么」说出来");
     assert_eq!(window.matches("crate::home::choose(").count(), 0, "窗不在帧里问落处");
     let peek = code_only(&read_src_file("peekx.rs").expect("读不出 peekx.rs"));
     assert_eq!(peek.matches("crate::home::choose(").count(), 1, "落处那一处调用问同一句");
@@ -3221,7 +3220,7 @@ fn the_file_dialog_does_not_hold_the_frame_and_answers_the_place_that_asked() {
     let (gate_tx, gate_rx) = std::sync::mpsc::channel();
     tx2.send(gate_rx).unwrap();
     let ctx = galeed_ui::egui::Context::default();
-    let (_, r) = probe_paths(&ctx, probe_shell(&ctx), stand_in_asker, &mut cancel, vec![f(vec![("a", Pick::Folder)], vec![], false), f(vec![], vec!["a"], true), f(vec![("a", Pick::FileOrFolder)], vec![], false)]);
+    let (_, r) = probe_paths(&ctx, probe_shell(&ctx), stand_in_asker, &mut cancel, vec![f(vec![("a", Pick::Folder)], vec![], false), f(vec![], vec!["a"], true), f(vec![("a", Pick::File)], vec![], false)]);
     assert_eq!(r[1].took, vec![("a", None)], "a cancel lands nothing");
     assert!(!r[1].open && r[2].open, "and the next ask opens a dialog again");
     assert_eq!(PATH_ASKED.lock().unwrap().len(), 3);

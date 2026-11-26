@@ -20,7 +20,7 @@ impl Ran {
 
 fn run(dir: &Path, args: &[&str], env: &[(&str, &str)]) -> Ran {
     let mut c = Command::new(BIN);
-    c.args(args).current_dir(dir).env("HOME", dir);
+    c.args(args).current_dir(dir).env(galeed_os::HOME_VAR, dir);
     for k in ["LC_ALL", "LC_MESSAGES", "LANG", "LANGUAGE"] {
         c.env_remove(k);
     }

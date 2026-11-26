@@ -79,7 +79,7 @@ fn run_in(dir: &Path, args: &[&str]) -> Ran {
     let o = Command::new(BIN)
         .args(args)
         .current_dir(dir)
-        .env("HOME", dir)
+        .env(galeed_os::HOME_VAR, dir)
         .output()
         .expect("起不动 galeed");
     Ran {
@@ -115,7 +115,7 @@ fn a_misuse_names_its_subject_on_the_first_line_of_stderr() {
     let o = Command::new(BIN)
         .args(["papers-note-check", "--note", "/nowhere/at/all"])
         .current_dir(&w)
-        .env("HOME", &*w)
+        .env(galeed_os::HOME_VAR, &*w)
         .output()
         .expect("起不动");
     let err = String::from_utf8_lossy(&o.stderr);
@@ -177,7 +177,7 @@ fn every_verb_the_shell_runs_marks_the_trace_and_the_bases_it_leans_on_mark_thei
     let o = Command::new(BIN)
         .args(["init", "--data", "~/b", "--key-file", "in/judge.key", "--statement", "in/statement.md"])
         .current_dir(&w)
-        .env("HOME", &*w)
+        .env(galeed_os::HOME_VAR, &*w)
         .env("GALEED_DESK_TRACE", &trace)
         .output()
         .expect("起不动");
@@ -296,7 +296,7 @@ fn not_one_of_the_twenty_verbs_passes_without_marking_the_trace() {
         let _ = Command::new(BIN)
             .arg(verb)
             .current_dir(&w)
-            .env("HOME", &*w)
+            .env(galeed_os::HOME_VAR, &*w)
             .env("GALEED_DESK_TRACE", &trace)
             .output()
             .expect("起不动");
@@ -609,7 +609,7 @@ fn a_refused_body_is_said_in_the_systems_language_flags_and_all() {
         let o = Command::new(BIN)
             .args(args)
             .current_dir(&w)
-            .env("HOME", &*w)
+            .env(galeed_os::HOME_VAR, &*w)
             .env_remove("LC_ALL")
             .env_remove("LC_MESSAGES")
             .env_remove("LANGUAGE")

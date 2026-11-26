@@ -68,7 +68,7 @@ fn lay(p: &Path, bytes: &[u8], reach: Reach) {
 
 fn run_in(dir: &Path, args: &[&str], env: &[(&str, &str)]) -> Ran {
     let mut c = Command::new(BIN);
-    c.args(args).current_dir(dir).env("HOME", dir);
+    c.args(args).current_dir(dir).env(galeed_os::HOME_VAR, dir);
     sealed_machine::with_pass(&mut c, dir, args);
     for k in ["LC_ALL", "LC_MESSAGES", "LANG", "LANGUAGE"] {
         c.env_remove(k);

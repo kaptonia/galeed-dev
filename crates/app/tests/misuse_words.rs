@@ -12,7 +12,7 @@ struct Ran {
 
 fn run(args: &[&str], env: &[(&str, &str)]) -> Ran {
     let mut c = Command::new(BIN);
-    c.args(args).env("HOME", own_home());
+    c.args(args).env(galeed_os::HOME_VAR, own_home());
     for k in ["LC_ALL", "LC_MESSAGES", "LANG", "LANGUAGE"] {
         c.env_remove(k);
     }
@@ -68,7 +68,7 @@ fn a_word_that_may_be_anything_is_never_echoed() {
     {
         // SAFETY: on unix an OS string's encoded bytes are any bytes at all.
         let not_text = unsafe { std::ffi::OsStr::from_encoded_bytes_unchecked(b"\xffsecret") };
-        let o = Command::new(BIN).arg("show").arg(not_text).env("HOME", own_home()).output().expect("runs");
+        let o = Command::new(BIN).arg("show").arg(not_text).env(galeed_os::HOME_VAR, own_home()).output().expect("runs");
         let err = String::from_utf8_lossy(&o.stderr).to_string();
         assert_eq!((o.status.code(), err.lines().next()), (Some(2), Some("E_ARGS #2 (7 bytes)")));
         assert!(!err.contains("secret"), "{err}");
