@@ -4,7 +4,7 @@
 
 ## 0.1.0
 
-The first public release of GALEED Desk, the judge's desk of the GALEED family. One desktop app on your own machine holds three seats, a judge, a guild and a verifier, each with its own key and its own signed, append-only ledger, anchored to the registry contract on an Ethereum chain. A judge publishes a covenant, rules on cases at the venues it declares and dispatches verifiers; a guild publishes the roster of its judges and engages panels for venues; a verifier issues exit passes and reports. Whoever is handed these can check them against the chain themselves, on any machine, with no server or account in between. One package knows Ethereum mainnet and the Sepolia testnet, and each home is made on one of them; the `galeed` command line comes with it, with packages for macOS, Linux and Windows.
+The first public release of Galeed, the judge's desk of the Galeed family. One desktop app on your own machine holds three seats, a judge, a guild and a verifier, each with its own key and its own signed, append-only ledger, anchored to the registry contract on an Ethereum chain. A judge publishes a covenant, rules on cases at the venues it declares and dispatches verifiers; a guild publishes the roster of its judges and engages panels for venues; a verifier issues exit passes and reports. Whoever is handed these can check them against the chain themselves, on any machine, with no server or account in between. One package knows Ethereum mainnet and the Sepolia testnet, and each home is made on one of them; the `galeed` command line comes with it, with packages for macOS, Linux and Windows.
 
 ### Judge
 
@@ -106,6 +106,6 @@ The first public release of GALEED Desk, the judge's desk of the GALEED family. 
 - In an AppImage the command line is not exposed, and "Enable the galeed command" and "Connect an AI app" are not available; run straight from the dmg, these two wait until the app is dragged to Applications.
 - A window built from source sends no system notifications and writes its alerts to `notify.log` in the data folder.
 - A guild in company mode cannot publish on the "Broker" and "Dues" pages.
-- The broker's consent transaction given when replacing a declaration is neither read nor checked by GALEED.
+- The broker's consent transaction given when replacing a declaration is neither read nor checked by Galeed.
 - On GNOME with XWayland turned off, drops do not reach the window; use the file dialog. On Windows, a drop zone that takes a file or a folder opens a dialog that picks files only; drag folders in.
 - On Windows no Start menu entry or desktop shortcut is added.
