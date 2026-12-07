@@ -2005,10 +2005,13 @@ mod acting_tests {
 mod kept_tests {
     use super::*;
 
+    #[cfg(unix)]
     const SPEC: cmd::Spec = cmd::Spec { single: &[names::O_DATA, names::O_AS, names::O_CHAIN, names::O_START_BLOCK], multi: &[names::O_RPC], dirs: &[] };
+    #[cfg(unix)]
     const HOME: &str = "/kept-home";
     const ADDED: u64 = 560_048;
 
+    #[cfg(unix)]
     fn kept(data: &std::path::Path, _: &str) -> Vec<galeed_seal::ground::Chain> {
         if data != std::path::Path::new(HOME) {
             return Vec::new();
@@ -2021,6 +2024,7 @@ mod kept_tests {
         vec![root, added, bare]
     }
 
+    #[cfg(unix)]
     fn opts(args: &[&str]) -> Opts {
         home_kept_by(kept);
         let mut all: Vec<std::ffi::OsString> = vec!["--data".into(), HOME.into(), "--as".into(), "0x00000000000000000000000000000000000000b1".into()];
@@ -2028,11 +2032,13 @@ mod kept_tests {
         Opts::parse(&all, &SPEC).unwrap()
     }
 
+    #[cfg(unix)]
     fn rows(args: &[&str], chain: u64) -> Vec<(u64, Vec<String>, Option<u64>)> {
         rows_over(&opts(args), chain).unwrap().into_iter().map(|r| (r.chain, r.nodes, r.start)).collect()
     }
 
     #[test]
+    #[cfg(unix)]
     fn a_node_on_the_command_line_stands_in_for_the_chain_it_names_and_the_others_keep_the_homes() {
         let (seven, eight, nine) = (vec!["http://127.0.0.1:7/".to_string()], vec!["http://127.0.0.1:8/".to_string()], vec!["http://127.0.0.1:9/".to_string()]);
         assert_eq!(rows(&[], 31_337), vec![(31_337, seven.clone(), None), (ADDED, eight.clone(), Some(5))], "no node given: the home's; a chain it keeps no node for drops out");
@@ -2042,6 +2048,7 @@ mod kept_tests {
     }
 
     #[test]
+    #[cfg(unix)]
     fn with_no_chain_named_the_homes_root_is_taken_and_a_chain_it_does_not_keep_is_refused() {
         assert_eq!(cmd::chain(&opts(&[])).ok(), Some(31_337), "the root, not the table's first row");
         assert_eq!(cmd::chain(&opts(&["--chain", &ADDED.to_string()])).ok(), Some(ADDED));

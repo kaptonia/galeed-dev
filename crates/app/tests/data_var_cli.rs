@@ -31,11 +31,9 @@ fn entries(root: &Path) -> Vec<PathBuf> {
 
 fn key_file(at: &Path) -> String {
     let kf = at.join("judge.key");
-    std::fs::write(&kf, KEY).expect("the key file");
-    #[cfg(unix)]
     {
-        use std::os::unix::fs::PermissionsExt;
-        std::fs::set_permissions(&kf, std::fs::Permissions::from_mode(0o600)).expect("owner only");
+        use std::io::Write;
+        galeed_os::open_owner_only(&kf).and_then(|mut f| f.write_all(KEY.as_bytes())).expect("the key file, owner only");
     }
     kf.display().to_string()
 }
