@@ -197,10 +197,15 @@ pub fn venue_named(s: &Shell, chain: u64, key: &str) -> Option<String> {
     crate::venues::named(&party_labels(s).unwrap_or_default(), chain, key)
 }
 
+pub fn chain_named(s: &Shell, chain: u64) -> String {
+    let acct = s.account().unwrap_or_default();
+    crate::kept::held("venue.chain.word", &format!("{acct}:{chain}"), || crate::own::chain_word(&s.data, &acct, chain))
+}
+
 pub fn venue_titled(s: &Shell, chain: u64, key: &str) -> String {
     let acct = s.account().unwrap_or_default();
     let home = crate::kept::held("venue.home.chains", &acct, || crate::endpoints::home_chains(&s.data, &acct).unwrap_or_default());
-    crate::venues::on_chain(venue_word(s, chain, key), &home, || crate::kept::held("venue.chain.word", &format!("{acct}:{chain}"), || crate::own::chain_word(&s.data, &acct, chain)))
+    crate::venues::on_chain(venue_word(s, chain, key), &home, || chain_named(s, chain))
 }
 
 pub fn venue_of_quote_key(s: &Shell, key: &str) -> String {

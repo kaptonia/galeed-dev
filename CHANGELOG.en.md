@@ -2,6 +2,69 @@
 
 [中文](CHANGELOG.md) | English
 
+## 0.1.3
+
+This version is mostly about adding a network: when a judge adds a chain there is one more step, filling in the new chain's matches for venues and for the tokens quotes are priced in, so venues and quotes also reach chains outside the built-in table (test networks, custom chains). The covenant page lists venues by chain and can put a venue on another chain, and the tokens page has a section per chain. Also a set of fixes to sending on several chains and to the command line.
+
+### Upgrading from 0.1.2
+
+- Install over the old version; this machine's data is used as it is. Settings, covenant drafts, the token table and the pending queue keep their format.
+- Venues and quotes that 0.1.2 left behind on a chain it added are not filled in on their own after upgrading: open the venue on the covenant page, press "Add to …" on that chain's row under "Chains", fill in the matches into the draft, then publish a new version; on the command line use `amanah-draft-carry`.
+- Entries and covenants keep their format: judges, verifiers and guilds need not upgrade together.
+- Do not finish a half-added chain in 0.1.2: it does not know the matches this version keeps, and goes on without them.
+
+### Adding a network
+
+- When a judge seat adds a network, the sheet has one more step after the checks, for the new chain's matches: venues and the tokens quotes are priced in that have no match found on the new chain are listed one by one. A standard venue takes the block its code was deployed at on the new chain (the start block), an address venue takes its contract address on the new chain (checked to hold the same code as the original), a token takes its address on the new chain (checked to have the same decimals); anything left empty stays behind. With nothing to ask, the step says "Everything was found; nothing to fill in."
+- Standard venues are known by their code, whatever chain they were declared on; for the token a quote is priced in, this machine's token table is searched first for the one token on the new chain with the same name and decimals, and when found nothing is asked.
+- The matches filled in are kept with the sheet: reopened after an interruption, each cell is filled back and can be changed or cleared; once the chain is added, the new chain's tokens in use go into this machine's token table.
+- While the sheet sends, each step is ticked as it lands; a step not sent says why.
+- The "venues not carried over" line on the confirmation card points to "Add to …" on the covenant page after the chain is added.
+
+### Covenant
+
+- In a home with two or more chains, a venue's page has a "Chains" section: one row per chain, "Declared here" where the venue is, "The covenant on this chain does not have this venue yet" where it is not, with "Add to …" to put the venue and its quotes into the draft, filling in the new chain's matches on the same sheet; then publish a new version under "Publish".
+- On the "Add venue" card, preset venues have a row per chain; on a chain outside the table that has no deployment, "Add" opens the same sheet of matches.
+- "Add a custom venue" has a "chain" cell for the chain the venue is declared on; for an address venue the code is read on that chain first and the venue goes into the draft only once it matches. When the chosen chain has no such contract at that address, it says "The chosen chain has no such contract at this address" and keeps what was typed.
+
+### Tokens
+
+- The tokens page in Settings has a section per chain, each listing that chain's tokens and their kind, with "Add a token" at the end.
+- A token opens a sheet: "Used in" (how many quotes use it), "Read on chain" (the decimals, or why they could not be read), its contract address and chain, and the keys "Remove…", "Change decimals" (for a token with typed decimals) and "Close".
+- A token whose contract does not answer `decimals()` says "The contract at this address does not answer decimals()" instead of asking you to reconnect and try again.
+
+### Command line and AI apps
+
+- `chain-add` also takes `--standard-from-block <code hash>=<block>`, `--venue-address <old>=<new>` and `--token-address <old>=<new>` (each repeatable), the window's step of matches; its `plan` answers with `given` and `freshTokens`, and with `givenRefused` when a value given does not hold.
+- A new verb `amanah-draft-carry` (`--root`, `--venue`, `--chain`, and the three flags above) puts a venue of the draft, with its quotes, on another chain.
+- A new verb `token-list` (optionally `--root`, `--chain`) lists this machine's tokens by chain, with the quotes that use each.
+- `token-decimals` on a token whose decimals were read on chain: the same number answers ok and changes nothing, a different one is refused as `token-decimals-mismatch` (before, both were refused as `token-decimals-bad`).
+- Both new verbs work through `--home` and MCP as well.
+- In MCP, a tool taking `home` also takes `root` when its verb takes `--root`.
+
+### Several chains
+
+- An answer of sending on every chain lists each chain once, as owed if any step for it was not sent.
+
+### Fixes
+
+- On a chain outside the built-in table (a test network, a custom chain), a covenant's standard venues and their quotes could not reach an added chain, and the window had no way to add them; fixed (see "Adding a network" and "Covenant").
+- Carrying quotes to an added chain looked for the matching token only in the built-in token table, so with a test network or custom chain as the ledger root chain or the added chain no quote was carried; fixed, this machine's token table is searched.
+- While adding a chain, only the first step showed as running and all steps were ticked together at the end; fixed.
+- In a home with two or more chains, a new covenant version was anchored only on the ledger root chain, not on the added chains, and the alignment check reported it missing; fixed.
+- In a home with two or more chains, after sending on every chain the row that landed on an added chain stayed in the pending queue: the window rewrote the queue and the settings every frame, stayed busy, and switches on the page did not respond; fixed.
+- Working through the credential, giving `--data` with the home's own registry or start block for a chain the home added was refused as `network-fixed` unless `--vault` was given too; fixed.
+- `--replay` pointing at a file that is not a recording (a number, an array, an empty object, an object of other keys) let the calls run and answered `E_UNREACHABLE` at the first question; fixed, it answers `E_UNREADABLE` before any call.
+- The check before a token is removed now looks at each seat's latest published covenant and covenant drafts (the guild's included) on that chain: a token a published covenant uses cannot be removed, and quotes on other chains no longer hold it back; the sheet's "Used in" counts the same way.
+- Engaging a panel when the chosen chain has no such contract at that address says why instead of the bare refusal name.
+
+### Known limits
+
+- An added network cannot be removed; a home in test mode cannot add a network.
+- A guild's router is not carried when a chain is added.
+- If, after every step of adding a chain is sent, reading the chain fails while the new chain's tokens are put into this machine's token table, the window has no way to try again; run `chain-add` for the same chain once more to put them in.
+- Ciphertexts sealed to a 0.1.1 receiving key cannot be opened in this version.
+
 ## 0.1.2
 
 Evidence is now sealed to a post-quantum hybrid receiving key (`courtevidence/2`); after upgrading, a judge publishes a receiving binding once more. Also: the place of this machine's data can be named by the environment variable `GALEED_DATA`, the network page lists the gas balance chain by chain, a command line verb reads the current receiving binding, and a set of multi-chain and command line fixes.
