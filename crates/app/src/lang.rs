@@ -2648,6 +2648,7 @@ pub enum Key {
     BindUnusable,
     BindElsewhere,
     BindGo,
+    BindOpen,
     BindKeyDone,
     DelegationTitle,
     DelegationSays,
@@ -4277,7 +4278,7 @@ pub enum Key {
 }
 
 impl Key {
-    pub const ALL: [Key; 4161] = [
+    pub const ALL: [Key; 4162] = [
         Key::BadgeUnknown,
         Key::WizardNext,
         Key::TaskSelfCheck,
@@ -6813,6 +6814,7 @@ impl Key {
         Key::BindUnusable,
         Key::BindElsewhere,
         Key::BindGo,
+        Key::BindOpen,
         Key::BindKeyDone,
         Key::DelegationTitle,
         Key::DelegationSays,
@@ -8442,7 +8444,7 @@ impl Key {
     ];
 }
 
-pub const TABLE: [(Key, &str, &str); 4161] = [
+pub const TABLE: [(Key, &str, &str); 4162] = [
     (Key::BadgeUnknown, "未知", "Unknown"),
     (Key::WizardNext, "下一步", "Next"),
     (Key::TaskSelfCheck, "自检", "Self-check"),
@@ -10990,6 +10992,7 @@ pub const TABLE: [(Key, &str, &str); 4161] = [
     (Key::BindUnusable, "现行绑定的收件钥用不了,当事人封不了证据给你;请重发收件绑定", "The current binding's receiving key cannot be used, so parties cannot seal evidence to you; publish the receiving binding again"),
     (Key::BindElsewhere, "现行绑定的收件钥不在本机:封给它的证据在这里开不了,要开须经整机备份恢复;在这里重发绑定会生成新的一把", "The current binding's receiving key is not on this machine: evidence sealed to it cannot be opened here without restoring a full backup; publishing the binding here makes a new one"),
     (Key::BindGo, "发布收件绑定", "Publish receiving binding"),
+    (Key::BindOpen, "去收件绑定", "Go to receiving binding"),
     (Key::BindKeyDone, "收件绑定已写入账本并上链", "Receiving binding written and anchored"),
     (Key::DelegationTitle, "签名密钥上装了委托", "The signing key carries a delegation"),
     (Key::DelegationSays, "发出的锚会作废 · 清除委托", "Anchors it sends are void · clear the delegation"),

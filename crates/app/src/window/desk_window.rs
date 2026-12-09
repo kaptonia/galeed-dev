@@ -663,6 +663,7 @@ pub(super) fn place_of(go: crate::state::Go) -> crate::nav::Place {
         crate::state::Go::Page(crate::state::Page::Settings) => crate::nav::Place::SettingsHome,
         crate::state::Go::Page(page) => page_place(page),
         crate::state::Go::Settings(at) => crate::nav::Place::Settings(at),
+        crate::state::Go::Place(place) => place,
     }
 }
 

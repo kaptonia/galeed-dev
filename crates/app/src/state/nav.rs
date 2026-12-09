@@ -9,6 +9,20 @@ impl Shell {
         self.go_now(page);
     }
 
+    pub fn go_place(&mut self, place: crate::nav::Place) {
+        let Some(page) = crate::window::desk_window::page_at(place) else { return };
+        if self.page != page && self.unsaved() {
+            self.leave_ask = Some(super::Leave::Place(place));
+            return;
+        }
+        self.go_place_now(page, place);
+    }
+
+    fn go_place_now(&mut self, page: Page, place: crate::nav::Place) {
+        self.go_now(page);
+        self.go_wanted = Some(super::Go::Place(place));
+    }
+
     pub fn unsaved(&self) -> bool {
         if self.seat == SEATS[1] {
             return self.roster_unsaved();
@@ -46,6 +60,11 @@ impl Shell {
             super::Leave::Page(p) => {
                 self.go_now(p);
                 self.go_wanted = Some(super::Go::Page(p));
+            }
+            super::Leave::Place(place) => {
+                if let Some(page) = crate::window::desk_window::page_at(place) {
+                    self.go_place_now(page, place);
+                }
             }
             super::Leave::Seat(seat) => self.pick_seat(seat),
             super::Leave::Role(role) => self.role_now = Some(role),

@@ -57,6 +57,9 @@ This version is mostly about adding a network: when a judge adds a chain there i
 - `--replay` pointing at a file that is not a recording (a number, an array, an empty object, an object of other keys) let the calls run and answered `E_UNREACHABLE` at the first question; fixed, it answers `E_UNREADABLE` before any call.
 - The check before a token is removed now looks at each seat's latest published covenant and covenant drafts (the guild's included) on that chain: a token a published covenant uses cannot be removed, and quotes on other chains no longer hold it back; the sheet's "Used in" counts the same way.
 - Engaging a panel when the chosen chain has no such contract at that address says why instead of the bare refusal name.
+- The judge's home page and the dispatch page carried a "Receiving binding" item that could not be put away; changed: neither page shows it now, and the binding lives in the "Receiving binding" section under "Ledger check". In the checklist, a missing binding is a to-do rather than red; one that cannot be used or is not on this machine is still red and says why.
+- Signing a dispatch note with no usable receiving binding for this seat shows the reason above the sign key, and "Go to receiving binding" opens that section under "Ledger check"; it is a reminder only, and signing goes on as before.
+- "Fix basis" on the Alerts page did not change the page; fixed, it opens the covenant page.
 
 ### Known limits
 
@@ -72,7 +75,7 @@ Evidence is now sealed to a post-quantum hybrid receiving key (`courtevidence/2`
 ### Upgrading from 0.1.1
 
 - Install over the old version; this machine's data is used as it is. With `GALEED_DATA` unset the data stays where it was.
-- Receiving keys are now of the post-quantum hybrid kind (starting `age1pq`, 1,959 characters). A receiving binding published by 0.1.1 cannot be used in this version: the binding page, the judge's home page, the dispatch page and the checklist say so, and a verifier writing a report to it is refused by name. After upgrading, a judge presses "Publish receiving binding" once more (one transaction on chain).
+- Receiving keys are now of the post-quantum hybrid kind (starting `age1pq`, 1,959 characters). A receiving binding published by 0.1.1 cannot be used in this version: the binding page, the judge's home page, the dispatch page and the checklist say so, and a verifier writing a report to it is refused by name. After upgrading, a judge presses "Publish receiving binding" once more (one transaction on chain). From 0.1.3 the home page no longer shows this item, and the dispatch page reminds only at signing (see the 0.1.3 "Fixes").
 - Ciphertexts sealed to a 0.1.1 receiving key cannot be opened in this version. Before upgrading, open the sealed evidence still waiting with 0.1.1; files already opened into the case dossier stay there.
 - Judges and verifiers upgrade together: 0.1.1 cannot seal to the new kind of receiving key, and 0.1.2 cannot seal to the old kind.
 - For an identity imported from a private key or a key file, the receiving secret is generated at random the first time a receiving binding is published on this machine and kept in this machine's key store; a whole-machine backup carries it, a key file does not. An identity with a recovery phrase computes it from the phrase.
@@ -84,7 +87,7 @@ Evidence is now sealed to a post-quantum hybrid receiving key (`courtevidence/2`
 - The evidence law is now `courtevidence/2`: receiving keys are of the post-quantum hybrid kind; a manifest's `spec` is read under either literal, and new manifests are still written as `courtevidence/1`.
 - The receiving secret no longer comes from the signing key: an identity with a recovery phrase derives it from the phrase on a path of its own; an imported identity gets one generated at random, kept in this machine's key store, carried by whole-machine backup and restore, and deleted with the identity.
 - Before a report is written the judge's receiving key is checked: not of the form, failing the modulus check, or holding a small-order point, each is refused by its own name (`report-recipient-form`, `report-recipient-modulus`, `report-recipient-small-order`), and nothing is encrypted or signed.
-- When the current receiving binding cannot be used or is not on this machine, the binding page, the judge's home page, the dispatch page and the checklist say why and ask the judge to publish again; with no receiving identity for this seat on this machine, opening sealed evidence is refused by name (`age-identity-unavailable`).
+- When the current receiving binding cannot be used or is not on this machine, the binding page, the judge's home page, the dispatch page and the checklist say why and ask the judge to publish again (from 0.1.3 the home page no longer shows it, and the dispatch page reminds only at signing); with no receiving identity for this seat on this machine, opening sealed evidence is refused by name (`age-identity-unavailable`).
 - The receiving binding cell shows the receiving key cut short, with one key to copy it whole.
 
 ### Local data and networks
@@ -120,7 +123,7 @@ Evidence is now sealed to a post-quantum hybrid receiving key (`courtevidence/2`
 - For a verifier or guild seat with two or more chains, opening the alignment check, adding a network or pressing a key sent on every chain crashed the command line and the window while the ledger root chain's nodes could not be read; fixed.
 - What was sent on each chain used to be dropped, and a chain not reached went unsaid; fixed (see "Several chains").
 - Before a key is deleted, the binding check takes the current receiving binding that holds on chain, not the latest local one not yet anchored.
-- The "Receiving binding" item on the home page, the dispatch page and the checklist shows the right state without visiting the ledger page first.
+- The "Receiving binding" item on the home page, the dispatch page and the checklist shows the right state without visiting the ledger page first (from 0.1.3 the home page and the dispatch page no longer carry this item).
 - Pressing "Fetch ledger" puts "Fetch ledger" on the status line.
 - When a ledger is checked, entries signed and anchored by a retired key after it retired are left out everywhere.
 
