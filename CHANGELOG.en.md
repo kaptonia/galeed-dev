@@ -60,6 +60,8 @@ This version is mostly about adding a network: when a judge adds a chain there i
 - The judge's home page and the dispatch page carried a "Receiving binding" item that could not be put away; changed: neither page shows it now, and the binding lives in the "Receiving binding" section under "Ledger check". In the checklist, a missing binding is a to-do rather than red; one that cannot be used or is not on this machine is still red and says why.
 - Signing a dispatch note with no usable receiving binding for this seat shows the reason above the sign key, and "Go to receiving binding" opens that section under "Ledger check"; it is a reminder only, and signing goes on as before.
 - "Fix basis" on the Alerts page did not change the page; fixed, it opens the covenant page.
+- With a home outside the data folder, switching seats froze the window for about a second; fixed.
+- Switching seats often showed "This machine could not keep what this read settled"; fixed, what was read before the switch is kept.
 
 ### Known limits
 
