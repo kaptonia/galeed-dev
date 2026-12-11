@@ -150,6 +150,15 @@ pub const R_CONTEXT_MOVED: &str = "context-moved";
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct GateSaid(pub Refusal);
 
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum WalletRun {
+    #[default]
+    Idle,
+    Running,
+    Ended,
+    Clearing,
+}
+
 #[derive(Clone, Copy, Debug, Default)]
 pub struct Batch {
     pub key: Option<crate::work::KeyId>,
@@ -384,6 +393,7 @@ pub struct Shell {
     pub aligned: Option<crate::align::Shown>,
     pub settings_moved: bool,
     pub choosing_custom: bool,
+    pub start_unfound: Option<(Vec<String>, String)>,
     pub sweeps: Vec<crate::moves::Due>,
     pub sweep_balances: Vec<(String, Result<u128, String>)>,
     pub sweep_opening: u64,
@@ -594,6 +604,7 @@ pub struct Shell {
     pub wallet_rows: Vec<crate::wallet::Row>,
     pub wallet_unwritten: Option<String>,
     pub wallet_sent: Vec<String>,
+    pub wallet_run: WalletRun,
     pub wallet_queue: Vec<(String, bool)>,
     pub wallet_prefs: crate::wallet::Prefs,
     pub wallet_reg: crate::wallet::Session,
@@ -795,6 +806,7 @@ impl Shell {
             settings_moved: false,
             aligned: None,
             choosing_custom: false,
+            start_unfound: None,
             sweeps: Vec::new(),
             sweep_balances: Vec::new(),
             sweep_opening: 0,
@@ -996,6 +1008,7 @@ impl Shell {
             wallet_rows: Vec::new(),
             wallet_unwritten: None,
             wallet_sent: Vec::new(),
+            wallet_run: WalletRun::Idle,
             wallet_queue: Vec::new(),
             wallet_prefs: crate::wallet::Prefs::default(),
             wallet_reg: Default::default(),

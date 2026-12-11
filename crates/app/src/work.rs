@@ -759,7 +759,7 @@ pub enum DeskJob {
     ServicePublish { wire: crate::publish::Wire, change: crate::served::Change, at: u64 },
     ServiceMigrate { wire: crate::publish::Wire, to: crate::moves::NewKey, at: u64, out: Option<std::path::PathBuf>, steps: Option<Steps> },
     AlignFix { role: crate::roles::Role, only: Option<u64>, at: u64 },
-    Carry { role: crate::roles::Role, record: galeed_seal::ground::Chain, at: u64, given: Option<crate::align::Given>, legs: Option<Legs> },
+    Carry { role: crate::roles::Role, record: galeed_seal::ground::Chain, at: u64, given: Option<crate::align::Given>, legs: Option<Legs>, find: bool },
 }
 }
 
@@ -907,14 +907,14 @@ fn desk(data: &std::path::Path, signer: &crate::account::Signer, what: DeskJob) 
             let failed = shown.sent.iter().find(|(_, _, s)| !s.ok).map(|(_, _, s)| s.says.clone()).or_else(|| (left > 0).then(|| crate::lang::with_detail(crate::align::R_LEFT, left.to_string())));
             DeskDone { what: DeskWhat::Align, ok: failed.is_none(), says: failed.unwrap_or_default(), gate: Some(shown.face()), files: Vec::new(), note: None, reread: None }
         }
-        DeskJob::Carry { role, record, at, given, legs } => {
+        DeskJob::Carry { role, record, at, given, legs, find } => {
             let seat = crate::align::Seat::of(data, signer.key(), role);
             let tell = |now: &[(crate::align::Leg, crate::align::LegState)]| {
                 if let Some(l) = &legs {
                     l.put(now);
                 }
             };
-            let (ok, says, gate) = crate::align::carry_job(&seat, signer, &record, at, given.as_ref(), &tell);
+            let (ok, says, gate) = crate::align::carry_job(&seat, signer, &record, at, given.as_ref(), find, &tell);
             DeskDone { what: DeskWhat::Carry, ok, says, gate: Some(gate), files: Vec::new(), note: None, reread: None }
         }
     };

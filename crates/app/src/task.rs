@@ -76,6 +76,10 @@ pub fn ticket_void() -> bool {
     galeed_store::ticket::is_void()
 }
 
+pub fn aside<T>(f: impl FnOnce() -> T) -> T {
+    galeed_store::ticket::aside(f)
+}
+
 pub fn void_ticket_fault(at: &std::path::Path) -> Fault {
     Fault::known(crate::fault::Known::HomeUnreachable, crate::lang::both_of(|| crate::lang::filln(crate::lang::Key::TailTicketVoid, &[&at.display().to_string()])))
 }
@@ -154,8 +158,8 @@ pub enum Done {
     ChainChecked { cells: Vec<String>, record: galeed_seal::ground::Chain, verdicts: crate::own::Verdicts, then: crate::action::Then },
     ChainRead { chain: u64, verdicts: crate::own::Verdicts },
     ChainsRead(Vec<(u64, crate::own::Verdicts)>),
-    ChainGas { who: crate::key::Address, chain: u64, gas: crate::chainpages::Gas },
-    ChainsGas { who: crate::key::Address, each: Vec<(u64, crate::chainpages::Gas)> },
+    ChainGas { who: crate::key::Address, chain: u64, gas: crate::chainpages::Gas, turn: u64 },
+    ChainsGas { who: crate::key::Address, each: Vec<(u64, crate::chainpages::Gas)>, turn: u64 },
     Submitted {
         tx: String,
         chain: u64,

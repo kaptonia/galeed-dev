@@ -354,7 +354,7 @@ impl Key {
     }
 }
 
-const REFUSAL: [(&str, Key); 460] = [
+const REFUSAL: [(&str, Key); 461] = [
     ("BACKUP_NOT_LANDED", Key::RefusalBACKUPNOTLANDED),
     ("E_NUMBER", Key::RefusalENUMBER),
     ("NO_LABEL", Key::RefusalNOLABEL),
@@ -631,6 +631,7 @@ const REFUSAL: [(&str, Key); 460] = [
     (crate::align::R_NOT_ADDED, Key::RefusalAlignNotAdded),
     (crate::align::R_FEW_NODES, Key::RefusalAlignFewNodes),
     (crate::align::R_LEFT, Key::RefusalAlignLeft),
+    (crate::align::R_START_UNFOUND, Key::RefusalAlignStartUnfound),
     ("covenant.draft-moved", Key::RefusalCovenantDraftMoved),
     ("rules-shape", Key::RefusalRulesShape),
     ("no-deployer", Key::RefusalNoDeployer),

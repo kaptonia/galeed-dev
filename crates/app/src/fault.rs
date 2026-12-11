@@ -1827,7 +1827,7 @@ impl From<galeed_send::Trouble> for Fault {
     fn from(t: galeed_send::Trouble) -> Fault {
         let f = match (&t.code, &t.why) {
             (galeed_send::Code::ScanRefused, galeed_send::Why::Scan { refused, .. }) => Fault::scan_refused(crate::lang::both_of(|| crate::chainx::said_of(&t.why)), refused),
-            (galeed_send::Code::OnChain, galeed_send::Why::OnChain { names, tx, block }) => {
+            (galeed_send::Code::OnChain, galeed_send::Why::OnChain { names, tx, block, .. }) => {
                 Fault { on_chain: Some((names.clone(), tx.clone(), *block)), ..Fault::known(Known::OnChain, crate::lang::both_of(|| crate::chainx::said_of(&t.why))) }
             }
             _ => Fault::known(known_of_sent(t.code), crate::lang::both_of(|| crate::chainx::said_of(&t.why))),

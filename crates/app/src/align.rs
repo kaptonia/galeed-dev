@@ -19,6 +19,7 @@ pub const R_CONTRACTS: &str = "align.contracts";
 pub const R_NOT_ADDED: &str = "align.not-added";
 pub const R_FEW_NODES: &str = "align.few-nodes";
 pub const R_LEFT: &str = "align.left";
+pub const R_START_UNFOUND: &str = "align.start-unfound";
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub enum Thing {
@@ -1457,6 +1458,7 @@ impl Given {
 
 pub trait Reads {
     fn code_hash(&self, at: &str) -> Result<Option<String>, String>;
+    fn first_code(&self, at: &str, code: &str) -> Result<u64, galeed_venue::deployment::NoFirst>;
     fn quote_type(&self, at: &str) -> Option<String>;
     fn token(&self, at: &str) -> crate::tokens::Reading;
 }
@@ -1466,6 +1468,10 @@ pub struct OnWire<'a>(pub &'a Wire);
 impl Reads for OnWire<'_> {
     fn code_hash(&self, at: &str) -> Result<Option<String>, String> {
         crate::publish::venue_code_at(self.0, at)
+    }
+
+    fn first_code(&self, at: &str, code: &str) -> Result<u64, galeed_venue::deployment::NoFirst> {
+        crate::publish::first_code_at(self.0, at, Some(code))
     }
 
     fn quote_type(&self, at: &str) -> Option<String> {
@@ -1639,7 +1645,51 @@ pub struct DraftMoved {
     pub venue: String,
     pub wrote: usize,
     pub moved: Moved,
+    pub given: Given,
 }
+
+pub fn standard_found(reads: &dyn Reads, code: &str, to: u64) -> Option<Result<FromBlock, galeed_venue::deployment::NoFirst>> {
+    let p = crate::amanah::kinds::by_code(code)?;
+    if p.deployed_at(code, to).is_some() {
+        return None;
+    }
+    let (_, at) = p.panels.first()?;
+    Some(reads.first_code(at, code).and_then(|b| FromBlock::of(b).ok_or(galeed_venue::deployment::NoFirst::NoCode)))
+}
+
+pub fn found_given(reads: &dyn Reads, codes: &[String], to: u64, given: &Given) -> (Given, Vec<(String, galeed_venue::deployment::NoFirst)>) {
+    let mut out = given.clone();
+    let mut missed: Vec<(String, galeed_venue::deployment::NoFirst)> = Vec::new();
+    for code in codes {
+        if out.from_block(code).is_some() || missed.iter().any(|(c, _)| c.eq_ignore_ascii_case(code)) {
+            continue;
+        }
+        match standard_found(reads, code, to) {
+            Some(Ok(b)) => out.from_blocks.push((code.clone(), b)),
+            Some(Err(e)) => missed.push((code.clone(), e)),
+            None => {}
+        }
+    }
+    (out, missed)
+}
+
+fn standard_codes(body: &Value, to: u64) -> Vec<String> {
+    let Some(Value::Arr(items)) = body.get(crate::amanah::member::STANDARDS) else { return Vec::new() };
+    let code = |i: &Value| i.get(crate::amanah::member::CODE_HASH).and_then(Value::as_str).map(|c| c.trim().to_ascii_lowercase());
+    let there: Vec<String> = items.iter().filter(|i| int_of(i, crate::amanah::member::CHAIN_ID) == Some(to)).filter_map(code).collect();
+    let mut out: Vec<String> = items.iter().filter(|i| int_of(i, crate::amanah::member::CHAIN_ID) != Some(to)).filter_map(code).filter(|c| !there.contains(c)).collect();
+    out.sort();
+    out.dedup();
+    out
+}
+
+fn missed_face(missed: &[(String, galeed_venue::deployment::NoFirst)]) -> Value {
+    Value::Arr(missed.iter().map(|(c, e)| Value::Obj(vec![(G_CODE.to_string(), Value::Str(c.clone())), ("why".to_string(), Value::Str(e.code()))])).collect())
+}
+
+pub const START_NOT_FOUND: &str = "startNotFound";
+
+pub const FROM_FOUND: &str = "fromBlock";
 
 pub fn carry_draft(data: &Path, reads: &dyn Reads, draft: &crate::amanah::Draft, venue: &str, to: u64, given: &Given) -> Result<DraftMoved, String> {
     use crate::amanah::{member, Quote, KEY_SEP};
@@ -1701,7 +1751,7 @@ pub fn carry_draft(data: &Path, reads: &dyn Reads, draft: &crate::amanah::Draft,
     }
     let venue_to = crate::amanah::quote_key(to, new.key_part(), None);
     out.items.push(new);
-    Ok(DraftMoved { draft: out, venue: venue_to, wrote, moved: Moved { quotes_left, ..moved } })
+    Ok(DraftMoved { draft: out, venue: venue_to, wrote, moved: Moved { quotes_left, ..moved }, given: given.clone() })
 }
 
 pub fn carry_in_draft(data: &Path, account: &str, reads: &dyn Reads, venue: &str, to: u64, given: &Given) -> Result<DraftMoved, String> {
@@ -1711,7 +1761,13 @@ pub fn carry_in_draft(data: &Path, account: &str, reads: &dyn Reads, venue: &str
         Some(r) => r.terms_draft.clone(),
         None => crate::amanah::Draft::look(data, account).map_err(|_| unread())?,
     };
-    let m = carry_draft(data, reads, &draft, venue, to, given)?;
+    let low = venue.trim().to_ascii_lowercase();
+    let codes: Vec<String> = draft.items.iter().filter(|it| it.standard && it.chain_id != to && low.ends_with(&it.key_part().trim().to_ascii_lowercase())).map(|it| it.code_hash.trim().to_ascii_lowercase()).collect();
+    let (given, missed) = found_given(reads, &codes, to, given);
+    let m = match carry_draft(data, reads, &draft, venue, to, &given) {
+        Err(why) if why.split(crate::lang::DETAIL_JOIN).next() == Some(crate::panel::R_NO_TARGET) && !missed.is_empty() => return Err(crate::lang::with_detail(R_START_UNFOUND, missed.iter().map(|(_, e)| e.code()).collect::<Vec<_>>().join(" "))),
+        other => other?,
+    };
     match roster {
         Some(mut r) => {
             r.terms_draft = m.draft.clone();
@@ -2376,8 +2432,10 @@ fn given_use(held: bool, done: bool, asked: Option<&Given>, kept: Given) -> Give
     }
 }
 
-pub fn carry_job(seat: &Seat, signer: &crate::account::Signer, record: &Chain, now: u64, asked: Option<&Given>, tell: &dyn Fn(&[(Leg, LegState)])) -> (bool, String, Value) {
+pub fn carry_job(seat: &Seat, signer: &crate::account::Signer, record: &Chain, now: u64, asked: Option<&Given>, find: bool, tell: &dyn Fn(&[(Leg, LegState)])) -> (bool, String, Value) {
     let used = std::cell::RefCell::new(Given::default());
+    let missed = std::cell::RefCell::new(Vec::new());
+    let found = std::cell::Cell::new(None::<u64>);
     let face = |legs: &[(Leg, LegState)], plan: Option<&Plan>| {
         let mut m = vec![("chain".to_string(), Value::Int(record.chain_id)), ("steps".to_string(), legs_face(legs)), ("done".to_string(), Value::Bool(!legs.is_empty() && legs.iter().all(|(_, s)| *s == LegState::Done)))];
         if let Some(p) = plan {
@@ -2385,6 +2443,12 @@ pub fn carry_job(seat: &Seat, signer: &crate::account::Signer, record: &Chain, n
         }
         if !used.borrow().is_empty() {
             m.push((GIVEN.to_string(), used.borrow().face()));
+        }
+        if !missed.borrow().is_empty() {
+            m.push((START_NOT_FOUND.to_string(), missed_face(&missed.borrow())));
+        }
+        if let Some(n) = found.get() {
+            m.push((FROM_FOUND.to_string(), Value::Int(n)));
         }
         Value::Obj(m)
     };
@@ -2400,7 +2464,16 @@ pub fn carry_job(seat: &Seat, signer: &crate::account::Signer, record: &Chain, n
     if let Some(other) = half_added(&s).filter(|c| c.chain_id != record.chain_id) {
         return (false, crate::lang::with_detail(R_CARRY_OTHER, other.chain_id), face(&[], None));
     }
-    let record = held.clone().unwrap_or_else(|| record.clone());
+    let mut record = held.clone().unwrap_or_else(|| record.clone());
+    if find && held.is_none() {
+        match crate::own::registry_start(&record) {
+            Ok(n) => {
+                record.from_block = n;
+                found.set(Some(n));
+            }
+            Err(e) => return (false, crate::lang::with_detail(R_START_UNFOUND, e.code()), face(&[], None)),
+        }
+    }
     let legs = if held.as_ref().is_some_and(|c| c.standing.anchors()) { legs_now(seat, &record) } else { Vec::new() };
     let done = !legs.is_empty() && legs.iter().all(|(_, s)| *s == LegState::Done);
     let (given, check) = match given_use(held.is_some(), done, asked, given_kept(seat, record.chain_id)) {
@@ -2413,6 +2486,14 @@ pub fn carry_job(seat: &Seat, signer: &crate::account::Signer, record: &Chain, n
             };
         }
         GivenUse::Run { given, check } => (given, check),
+    };
+    let given = match (latest_version(&seat.ledger()), crate::endpoints::record_line(&record)) {
+        (Some(latest), Some(w)) => {
+            let (g, m) = found_given(&OnWire(&w), &standard_codes(&latest.body, record.chain_id), record.chain_id, &given);
+            *missed.borrow_mut() = m;
+            g
+        }
+        _ => given,
     };
     *used.borrow_mut() = given.clone();
     if check {
@@ -2470,11 +2551,15 @@ mod carry_given_tests {
         codes: Vec<(String, Result<Option<String>, String>)>,
         types: Vec<(String, String)>,
         tokens: Vec<(String, Reading)>,
+        firsts: Vec<(String, Result<u64, galeed_venue::deployment::NoFirst>)>,
     }
 
     impl Reads for Chain2 {
         fn code_hash(&self, at: &str) -> Result<Option<String>, String> {
             self.codes.iter().find(|(a, _)| a.eq_ignore_ascii_case(at)).map_or(Ok(None), |(_, r)| r.clone())
+        }
+        fn first_code(&self, at: &str, _: &str) -> Result<u64, galeed_venue::deployment::NoFirst> {
+            self.firsts.iter().find(|(a, _)| a.eq_ignore_ascii_case(at)).map_or(Err(galeed_venue::deployment::NoFirst::Head), |(_, r)| r.clone())
         }
         fn quote_type(&self, at: &str) -> Option<String> {
             self.types.iter().find(|(a, _)| a.eq_ignore_ascii_case(at)).map(|(_, t)| t.clone())
@@ -2532,6 +2617,36 @@ mod carry_given_tests {
 
     fn from_block(code: &str, n: u64) -> Given {
         Given { from_blocks: vec![(code.to_ascii_uppercase().replacen("0X", "0x", 1), FromBlock::of(n).unwrap())], ..Given::default() }
+    }
+
+    #[test]
+    fn a_table_standard_off_its_table_chains_is_found_and_what_is_not_found_is_named_once() {
+        use galeed_venue::deployment::NoFirst;
+        let (p, code) = eravon();
+        let at = p.panels.first().expect("a panel").1.clone();
+        let off = 424_242u64;
+        assert_eq!(standard_found(&Chain2::default(), &code, SEPOLIA), None, "the table has it on that chain");
+        assert_eq!(standard_found(&Chain2::default(), "0x1234", off), None, "a code off the table is asked");
+        let found = Chain2 { firsts: vec![(at.clone(), Ok(77))], ..Chain2::default() };
+        let (g, missed) = found_given(&found, &[code.clone(), code.clone()], off, &Given::default());
+        assert_eq!((g.from_block(&code), missed.len()), (Some(77), 0));
+        let (g, missed) = found_given(&found, &[code.clone()], off, &from_block(&code, 5));
+        assert_eq!((g.from_block(&code), g.from_blocks.len(), missed.len()), (Some(5), 1, 0), "a given block comes before a found one");
+        let unfound = Chain2 { firsts: vec![(at, Err(NoFirst::Disagree(9)))], ..Chain2::default() };
+        let (g, missed) = found_given(&unfound, &[code.clone(), code.clone()], off, &Given::default());
+        assert_eq!((g.from_block(&code), missed.clone()), (None, vec![(code.clone(), NoFirst::Disagree(9))]));
+        let face = missed_face(&missed);
+        assert_eq!(face.as_arr().map(|a| a.len()), Some(1));
+        assert_eq!(face.as_arr().unwrap()[0].get("why").and_then(Value::as_str), Some("disagree:9"));
+    }
+
+    #[test]
+    fn the_standards_to_find_are_those_on_other_chains_and_not_yet_on_the_target() {
+        let (_, code) = eravon();
+        let body = standard_body(&code);
+        assert_eq!(standard_codes(&body, 424_242), vec![code.to_ascii_lowercase()]);
+        assert!(standard_codes(&body, SEPOLIA).is_empty(), "already there");
+        assert!(standard_codes(&Value::Obj(vec![]), 424_242).is_empty());
     }
 
     #[test]
@@ -2948,7 +3063,7 @@ mod carry_other_tests {
         crate::settings::Settings::amend(&home, |s| s.put_chain(galeed_seal::ground::Chain::new(424_262, galeed_seal::ground::Standing::Watch, registry.0, 0))).expect("a half-added chain");
         let seat = super::Seat::here(&d, &me);
         let signer = crate::account::Signer::of(&d, &me);
-        let (ok, why, _) = super::carry_job(&seat, &signer, &galeed_seal::ground::Chain::new(424_263, galeed_seal::ground::Standing::Watch, registry.0, 0), 0, None, &|_| {});
+        let (ok, why, _) = super::carry_job(&seat, &signer, &galeed_seal::ground::Chain::new(424_263, galeed_seal::ground::Standing::Watch, registry.0, 0), 0, None, false, &|_| {});
         assert!(!ok);
         assert_eq!(why, crate::lang::with_detail(super::R_CARRY_OTHER, 424_262), "the command line answers what the window answers");
         assert_eq!(crate::lang::Key::of_refusal(super::R_CARRY_OTHER), Some(crate::lang::Key::CarryOther));
@@ -3144,6 +3259,9 @@ mod carry_resume_tests {
         fn code_hash(&self, _: &str) -> Result<Option<String>, String> {
             Ok(None)
         }
+        fn first_code(&self, _: &str, _: &str) -> Result<u64, galeed_venue::deployment::NoFirst> {
+            Err(galeed_venue::deployment::NoFirst::Head)
+        }
         fn quote_type(&self, _: &str) -> Option<String> {
             None
         }
@@ -3201,7 +3319,7 @@ mod carry_resume_tests {
         assert_eq!(given_kept(&seat, ADDED + 1), Given::default(), "kept for its own chain alone");
         let before = crate::tokens::list(&d, ADDED);
         let heard = std::cell::RefCell::new(Vec::new());
-        let (ok, _, face) = carry_job(&seat, &signer, &held, 0, None, &|l| heard.borrow_mut().push(l.to_vec()));
+        let (ok, _, face) = carry_job(&seat, &signer, &held, 0, None, false, &|l| heard.borrow_mut().push(l.to_vec()));
         assert!(!ok, "{face:?}");
         assert_eq!(face.get(GIVEN), Some(&first.face()), "the resume answers the kept values it used: {face:?}");
         assert_eq!(given_kept(&seat, ADDED), first, "a stopped carry keeps them");
@@ -3214,7 +3332,7 @@ mod carry_resume_tests {
         }
         assert_eq!(reports.last().map(|r| legs_face(r)), face.get("steps").cloned(), "the last report is the answer's steps");
         let again = Given { tokens: vec![("0x00000000000000000000000000000000000000e1".into(), "0x00000000000000000000000000000000000000e3".into())], ..Given::default() };
-        let (_, _, face) = carry_job(&seat, &signer, &held, 0, Some(&again), &|_| {});
+        let (_, _, face) = carry_job(&seat, &signer, &held, 0, Some(&again), false, &|_| {});
         assert_eq!(face.get(GIVEN), Some(&again.face()), "{face:?}");
         assert_eq!(given_kept(&seat, ADDED), again, "given again: the new set is kept in its place");
     }
@@ -3265,7 +3383,7 @@ mod carry_resume_tests {
         let rows = seat.ledger().len();
         let bad = Given { from_blocks: vec![(code, FromBlock::of(7).unwrap())], venues: Vec::new(), tokens: vec![(token.address.clone(), "0xnot-an-address".into())] };
         let heard = std::cell::RefCell::new(0usize);
-        let (ok, why, face) = carry_job(&seat, &signer, &held, 0, Some(&bad), &|_| *heard.borrow_mut() += 1);
+        let (ok, why, face) = carry_job(&seat, &signer, &held, 0, Some(&bad), false, &|_| *heard.borrow_mut() += 1);
         assert_eq!((ok, why.as_str()), (false, crate::tokens::R_BAD_ADDRESS), "{face:?}");
         assert_eq!(*heard.borrow(), 0, "no step ran, nothing was sent");
         assert_eq!(seat.ledger().len(), rows, "no version minted");

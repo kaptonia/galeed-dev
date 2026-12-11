@@ -32,11 +32,11 @@ fn seat_write_as(net: &Net, eps: &Endpoints, chain: u64, contract: &str, key: &P
     };
     let key = held.as_ref().unwrap_or(key);
     net.key_gate(eps, chain, &key.address())?;
-    let plan = net.plan(eps, chain, &key.address(), &to, &call.data(), &mut weakest)?;
+    let (plan, fees) = net.plan_fees(eps, chain, &key.address(), &to, &call.data(), &mut weakest)?;
     let receipt: RefCell<Option<Value>> = RefCell::new(None);
     let as_call = galeed_anchor::tx::Call::Venue { venue: to, data: call.data() };
     let send_raw = |raw: &str| -> Option<String> {
-        match net.settle(eps, chain, key, &plan, &as_call, raw) {
+        match net.settle(eps, chain, key, &plan, fees, &as_call, raw) {
             Ok((landed, r)) => {
                 *receipt.borrow_mut() = Some(r);
                 Some(keccak_hex(&deployment::code_bytes(&landed)?))

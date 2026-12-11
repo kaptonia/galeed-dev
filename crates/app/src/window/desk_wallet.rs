@@ -348,6 +348,10 @@ fn rows_card(ui: &mut egui::Ui, s: &mut Shell) {
                 batch = true;
             }
         });
+        if !s.wallet_sent.is_empty() {
+            ui.add_space(galeed_ui::tokens::S3);
+            galeed_ui::card::group_head(ui, t(Key::WalletRunTitle), |_| ());
+        }
         for line in &s.wallet_sent {
             galeed_ui::paint::text(ui, &(line.clone()), galeed_ui::tokens::Type::Small, c(C::Ink3));
         }
@@ -463,16 +467,22 @@ fn one(ctx: &egui::Context, s: &mut Shell, i: usize, batched: bool) {
 
 fn run_batch(ctx: &egui::Context, s: &mut Shell) {
     s.wallet_sent.clear();
+    s.wallet_run = crate::state::WalletRun::Running;
     let rows = s.wallet_rows.clone();
     let mut queue = Vec::new();
     for r in &rows {
-        let plan = wallet::plan(r);
-        let why = if plan == Plan::Skip { format!(" · {}", super::referral::why_words(r.cover.as_ref().and_then(|c| c.undetermined.as_deref()).unwrap_or_default())) } else { String::new() };
-        let name = row_words(s, r).0;
-        s.wallet_sent.push(format!("{name} · {}{why}", crate::lang::t(plan.sentence())));
-        if plan == Plan::Send {
-            queue.push((wallet::key_of(r), true));
+        match wallet::plan(r) {
+            Plan::Skip => {
+                let why = super::referral::why_words(r.cover.as_ref().and_then(|c| c.undetermined.as_deref()).unwrap_or_default());
+                let name = row_words(s, r).0;
+                s.wallet_sent.push(format!("{name} · {} · {why}", crate::lang::t(Plan::Skip.sentence())));
+            }
+            Plan::Send => queue.push((wallet::key_of(r), true)),
+            Plan::Nothing => {}
         }
+    }
+    if queue.is_empty() {
+        s.wallet_run = crate::state::WalletRun::Ended;
     }
     crate::desk_action::apply(s, Some(ctx), crate::desk_action::Action::StartRun(crate::desk_action::RunItems::Wallet(queue)));
     next(ctx, s);

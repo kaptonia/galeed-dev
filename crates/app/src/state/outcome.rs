@@ -304,7 +304,9 @@ impl Shell {
                     return;
                 }
                 if step.ok {
-                    self.wallet_sent.push(crate::lang::with_detail(crate::lang::t(Key::WalletSent), crate::window::desk::rail::short(&step.says)));
+                    if self.wallet_run == crate::state::WalletRun::Running {
+                        self.wallet_sent.push(crate::lang::with_detail(crate::lang::t(Key::WalletSent), crate::window::desk::rail::short(&step.says)));
+                    }
                     self.toast.say(crate::lang::t(if what == SignedKind::SetPayout { Key::WalletRegistered } else { Key::WalletWithdrawn }));
                 } else {
                     self.fail(crate::actions::Refusal::named(step.says.clone()));

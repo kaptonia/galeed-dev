@@ -2330,6 +2330,11 @@ pub fn venue_code_at(w: &Wire, at: &str) -> Result<Option<String>, String> {
     }
 }
 
+pub fn first_code_at(w: &Wire, at: &str, want: Option<&str>) -> Result<u64, galeed_venue::deployment::NoFirst> {
+    let (net, eps) = net_of(w).map_err(|_| galeed_venue::deployment::NoFirst::Head)?;
+    galeed_venue::deployment::first_code(&net.wire, &eps, w.chain_id, &amanah::canon_addr(at), want)
+}
+
 pub fn read_type_strings(w: &Wire, at: &str) -> Result<(String, String), String> {
     let (net, eps) = net_of(w)?;
     galeed_venue::read::type_strings(&net.wire, &eps, w.chain_id, at).map(|s| s.value).map_err(|e| read_failure(&e))

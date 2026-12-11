@@ -1,6 +1,6 @@
 # Galeed User Manual · This desk's own part
 
-The user manual (`MANUAL-en.md`) describes what Galeed shares with the other desks of its family: installing, getting set up, the window, the passcode, the settings, the command line and the files on this machine. This part describes what is this desk's own: its concepts, one package with a ledger root chain per home, its three seats and their pages, its alerts and its own settings. Its sections carry the manual's numbers, so section 7 here is where the manual's section 7 points.
+The user manual (`MANUAL-en.md`) describes what Galeed shares with the other desks of its family: installing, getting set up, the window, the passcode, the settings, the command line and the files on this machine. This part describes what is this desk's own: its concepts, one package with a ledger root chain per home, its three seats and their pages, its notifications and its own settings. Its sections carry the manual's numbers, so section 7 here is where the manual's section 7 points.
 
 ---
 
@@ -238,11 +238,11 @@ The "Verification result" lists the checks one by one, each passed, failed or no
 
 ---
 
-## 10 · Alerts
+## 10 · Notifications
 
-"Alerts" in the sidebar lists what needs your attention for the current seat, each row with the way to deal with it ("Go to …"), for example a pending entry, a whole-machine backup not made yet, or a ledger never checked. The number next to "Alerts" counts the amber and red rows.
+"Notifications" in the sidebar lists what needs your attention for the current seat, each row with the way to deal with it ("Go to …"), for example a pending entry, a whole-machine backup not made yet, or a ledger never checked. The number next to "Notifications" counts the amber and red rows.
 
-When a batch sent from this machine has its receipts but the self-audit has not counted those entries yet (the node read is behind the chain), the alerts page shows a row and the self-audit is read again every 15 seconds; still not counted after ten minutes, that reading again stops and the row says "no longer read again every 15 s, the periodic self-audit still reads". A check by hand or the periodic self-audit reads the chain as usual, and the row goes once they are counted.
+When a batch sent from this machine has its receipts but the self-audit has not counted those entries yet (the node read is behind the chain), the Notifications page shows a row and the self-audit is read again every 15 seconds; still not counted after ten minutes, that reading again stops and the row says "no longer read again every 15 s, the periodic self-audit still reads". A check by hand or the periodic self-audit reads the chain as usual, and the row goes once they are counted.
 
 ---
 

@@ -128,8 +128,8 @@ const MAINNET: crate::deploy::Deployment = crate::deploy::Deployment {
     registry: galeed_cli::chain::REGISTRY,
     from_block: galeed_cli::chain::ROWS[0].from_block,
     kind: crate::deploy::Kind::Wizard,
-    nodes: preset(["https://mainnet.gateway.tenderly.co", "https://rpc.mevblocker.io"]),
-    own: third("https://ethereum-rpc.publicnode.com"),
+    nodes: preset(&["https://mainnet.gateway.tenderly.co", "https://rpc.mevblocker.io", "https://ethereum-rpc.publicnode.com"]),
+    own: (),
 };
 
 const SEPOLIA: crate::deploy::Deployment = crate::deploy::Deployment {
@@ -139,8 +139,8 @@ const SEPOLIA: crate::deploy::Deployment = crate::deploy::Deployment {
     registry: galeed_cli::chain::REGISTRY,
     from_block: galeed_cli::chain::ROWS[1].from_block,
     kind: crate::deploy::Kind::TestOnly,
-    nodes: preset(["https://sepolia.gateway.tenderly.co", "https://rpc.sepolia.ethpandaops.io"]),
-    own: third("https://ethereum-sepolia-rpc.publicnode.com"),
+    nodes: preset(&["https://sepolia.gateway.tenderly.co", "https://rpc.sepolia.ethpandaops.io", "https://ethereum-sepolia-rpc.publicnode.com"]),
+    own: (),
 };
 
 const OP_MAINNET: crate::deploy::Deployment = crate::deploy::Deployment {
@@ -150,31 +150,17 @@ const OP_MAINNET: crate::deploy::Deployment = crate::deploy::Deployment {
     registry: galeed_cli::chain::REGISTRY,
     from_block: galeed_cli::chain::ROWS[2].from_block,
     kind: crate::deploy::Kind::Preset,
-    nodes: preset(["https://mainnet.optimism.io", "https://optimism.gateway.tenderly.co"]),
-    own: third("https://optimism-rpc.publicnode.com"),
+    nodes: preset(&["https://mainnet.optimism.io", "https://optimism.gateway.tenderly.co", "https://optimism-rpc.publicnode.com"]),
+    own: (),
 };
 
-const fn preset(public: [&'static str; 2]) -> [&'static str; 2] {
-    if cfg!(feature = "no-public-nodes") { CLOSED_NODES } else { public }
+const fn preset(public: &'static [&'static str; 3]) -> &'static [&'static str] {
+    if cfg!(feature = "no-public-nodes") { &CLOSED_NODES } else { public }
 }
 
-pub const CLOSED_NODES: [&str; 2] = ["https://127.0.0.1:1", "https://127.0.0.1:2"];
+pub const CLOSED_NODES: [&str; 3] = ["https://127.0.0.1:1", "https://127.0.0.1:2", "https://127.0.0.1:3"];
 
-pub const CLOSED_THIRD: &str = "https://127.0.0.1:3";
-
-const fn third(public: &'static str) -> &'static str {
-    if cfg!(feature = "no-public-nodes") { CLOSED_THIRD } else { public }
-}
-
-pub type DeployOwn = &'static str;
-
-pub fn preset_urls(d: &crate::deploy::Deployment) -> Vec<&'static str> {
-    d.nodes.iter().copied().chain(std::iter::once(d.own)).collect()
-}
-
-pub fn preset_specs(d: &crate::deploy::Deployment) -> Vec<String> {
-    preset_urls(d).iter().map(|u| format!("{}={u}", d.chain_id)).collect()
-}
+pub type DeployOwn = ();
 
 pub const DEPLOY_DEFAULT: &str = DEPLOYMENTS[0].name;
 
@@ -309,6 +295,14 @@ pub fn gas_said(chain: Option<u64>, amount: &str) -> String {
 
 const GAS_UNIT: &str = "ETH";
 
+pub fn gas_spent(reads: &mut crate::chainpages::GasReads) -> Vec<u64> {
+    let spent = galeed_chain::settle::spent();
+    for chain in &spent {
+        reads.void(*chain);
+    }
+    spent
+}
+
 pub fn chain_named(chain: u64) -> Option<String> {
     crate::lang::Key::of_chain_name(&chain.to_string())
         .or_else(|| crate::deploy::KNOWN.iter().find(|d| d.chain_id == chain).map(|d| d.label))
@@ -376,9 +370,31 @@ pub fn prefilled(k: Contract, chain: Option<u64>) -> String {
 }
 
 pub fn preset_cells(d: &crate::deploy::Deployment) -> Vec<String> {
-    let mut cells = vec![crate::lang::t(d.label).to_string(), d.chain_id.to_string(), d.from_block.to_string(), preset_urls(d).join("\n"), String::new()];
+    let mut cells = vec![crate::lang::t(d.label).to_string(), d.chain_id.to_string(), d.from_block.to_string(), d.nodes.join("\n"), String::new()];
     cells.extend(Contract::ALL.iter().map(|k| prefilled(*k, Some(d.chain_id))));
     cells
+}
+
+pub fn start_said(e: &galeed_venue::deployment::NoFirst) -> String {
+    use crate::lang::{fill1, t, Key};
+    use galeed_venue::deployment::NoFirst;
+    match e {
+        NoFirst::Head => t(Key::StartNoHead).to_string(),
+        NoFirst::NoCode => t(Key::StartNoCode).to_string(),
+        NoFirst::OtherCode => t(Key::StartOtherCode).to_string(),
+        NoFirst::OneNode => t(Key::StartOneNode).to_string(),
+        NoFirst::Disagree(b) => fill1(Key::StartDisagree, &b.to_string()),
+        NoFirst::NoHistory(b) => fill1(Key::StartNoHistory, &b.to_string()),
+    }
+}
+
+pub fn finds_start(from_cell: &str) -> bool {
+    from_cell.trim().is_empty()
+}
+
+pub fn registry_start(record: &galeed_seal::ground::Chain) -> Result<u64, galeed_venue::deployment::NoFirst> {
+    let w = crate::endpoints::record_line(record).ok_or(galeed_venue::deployment::NoFirst::Head)?;
+    crate::publish::first_code_at(&w, &galeed::hexform::encode(&record.registry), None)
 }
 
 pub fn online(v: &Verdicts) -> bool {
@@ -451,11 +467,11 @@ fn preset_nodes(chain: u64) -> Vec<crate::chainx::Endpoint> {
     if cfg!(feature = "no-public-nodes") {
         return Vec::new();
     }
-    crate::deploy::KNOWN.iter().filter(|d| d.chain_id == chain).flat_map(preset_specs).filter_map(|x| crate::chainx::Endpoint::parse(&x)).collect()
+    crate::deploy::KNOWN.iter().filter(|d| d.chain_id == chain).flat_map(crate::deploy::Deployment::endpoint_specs).filter_map(|x| crate::chainx::Endpoint::parse(&x)).collect()
 }
 
 fn own_nodes(held: &[crate::chainx::Endpoint], chain: u64) -> Vec<crate::chainx::Endpoint> {
-    let closed: Vec<String> = crate::own::CLOSED_NODES.iter().chain(std::iter::once(&CLOSED_THIRD)).map(|u| u.to_string()).collect();
+    let closed: Vec<String> = crate::own::CLOSED_NODES.iter().map(|u| u.to_string()).collect();
     held.iter().filter(|e| e.chain == chain && !closed.contains(&e.url.to_string())).cloned().collect()
 }
 
@@ -858,21 +874,23 @@ mod deploy_own {
     use crate::deploy::{CUSTOM, DEFAULT, KNOWN};
 
     #[test]
-    fn each_preset_row_has_a_third_node_read_in_one_place_and_a_build_without_public_nodes_has_none() {
-        let want = [(1, "https://ethereum-rpc.publicnode.com"), (11_155_111, "https://ethereum-sepolia-rpc.publicnode.com"), (10, "https://optimism-rpc.publicnode.com")];
+    fn each_preset_row_lists_its_three_nodes_read_in_one_place_and_a_build_without_public_nodes_has_none() {
+        let want = [
+            (1, ["https://mainnet.gateway.tenderly.co", "https://rpc.mevblocker.io", "https://ethereum-rpc.publicnode.com"]),
+            (11_155_111, ["https://sepolia.gateway.tenderly.co", "https://rpc.sepolia.ethpandaops.io", "https://ethereum-sepolia-rpc.publicnode.com"]),
+            (10, ["https://mainnet.optimism.io", "https://optimism.gateway.tenderly.co", "https://optimism-rpc.publicnode.com"]),
+        ];
         for d in KNOWN {
-            let urls = super::preset_urls(&d);
-            assert_eq!(urls.len(), 3, "{}:三个预置", d.name);
-            assert_eq!(&urls[..2], &d.nodes[..], "前两个照旧");
-            assert!(urls.iter().all(|u| u.starts_with("https://")), "{urls:?}");
-            assert_eq!(super::preset_specs(&d), urls.iter().map(|u| format!("{}={u}", d.chain_id)).collect::<Vec<_>>());
-            assert_eq!(super::preset_nodes(d.chain_id).len(), if cfg!(feature = "no-public-nodes") { 0 } else { 3 }, "问链取的同一份");
-            assert_eq!(super::preset_cells(&d)[crate::chainpages::NODES], urls.join("\n"), "添链单与向导预填同一份");
-            let third = want.iter().find(|(c, _)| *c == d.chain_id).map(|(_, u)| *u).expect("一行一个");
+            assert_eq!(d.nodes.len(), 3, "{}: three nodes", d.name);
+            assert!(d.nodes.iter().all(|u| u.starts_with("https://")), "{:?}", d.nodes);
+            assert_eq!(d.endpoint_specs(), d.nodes.iter().map(|u| format!("{}={u}", d.chain_id)).collect::<Vec<_>>());
+            assert_eq!(super::preset_nodes(d.chain_id).len(), if cfg!(feature = "no-public-nodes") { 0 } else { 3 }, "the chain is asked through the same row");
+            assert_eq!(super::preset_cells(&d)[crate::chainpages::NODES], d.nodes.join("\n"), "the add-chain form and the wizard prefill the same row");
+            let row = want.iter().find(|(c, _)| *c == d.chain_id).map(|(_, u)| u).expect("one row each");
             if cfg!(feature = "no-public-nodes") {
-                assert!(urls.iter().all(|u| u.starts_with("https://127.0.0.1:")), "不连外网的构建没有公共地址:{urls:?}");
+                assert_eq!(d.nodes, &super::CLOSED_NODES[..], "a build kept off the net names no public node");
             } else {
-                assert_eq!(urls[2], third, "第三个是 publicnode");
+                assert_eq!(d.nodes, &row[..]);
             }
         }
     }

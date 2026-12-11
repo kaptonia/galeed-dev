@@ -827,7 +827,7 @@ pub fn press(verb: &str, o: &Opts) -> Result<Press, Verb> {
             let cells = crate::action::Cells { name: &name, chain: &chain, from_block: &from_block, nodes: &nodes, rest: "", registry: &registry, revocations: "", book: &book };
             let record = crate::action::record_of(&cells).map_err(|f| Ok(crate::cli_family::fault_answer(&f)))?;
             let role = crate::align::Seat::here(&d, signer.key()).role;
-            Press::Desk(DeskJob::Carry { role, record, at: at()?, given: Some(given_of(o).map_err(Err)?).filter(|g| !g.is_empty()), legs: None })
+            Press::Desk(DeskJob::Carry { role, record, at: at()?, given: Some(given_of(o).map_err(Err)?).filter(|g| !g.is_empty()), legs: None, find: crate::own::finds_start(&from_block) })
         }
         n::A_CHAIN_ALIGN => {
             let seat = crate::align::Seat::here(&d, signer.key());
@@ -1399,7 +1399,7 @@ fn run(verb: &'static str, o: &Opts) -> Verb {
             if w.chain_id != to {
                 return rule(crate::lang::with_detail(crate::endpoints::R_NO_NODES, to));
             }
-            answer(crate::align::carry_in_draft(&d, &who, &crate::align::OnWire(&w), &venue, to, &given), |m| crate::align::draft_moved_face(&m, to, &given))
+            answer(crate::align::carry_in_draft(&d, &who, &crate::align::OnWire(&w), &venue, to, &given), |m| crate::align::draft_moved_face(&m, to, &m.given))
         }
         n::A_ACCOUNT_RECEIVE => {
             let machine = match crate::pen::this_machine(&d) {

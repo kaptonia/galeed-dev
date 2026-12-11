@@ -94,6 +94,13 @@ pub fn chain_answered(d: &Done) -> bool {
     }
 }
 
+pub fn paid_on(d: &Done) -> Option<u64> {
+    match d {
+        Done::Anchored { chain, state, .. } => crate::action::receipt_of(state).map(|_| *chain),
+        _ => None,
+    }
+}
+
 pub fn rereads_gas(o: &Outcome, tasks: &Tasks) -> bool {
     !o.stale && (of(o.kind).then == Then::ReadChain || (o.result.as_ref().is_ok_and(chain_answered) && !tasks.ran_with(Kind::Chain, o.serial)))
 }

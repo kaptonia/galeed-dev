@@ -1191,7 +1191,8 @@ fn body(shell: &mut Shell, a: Action) -> Applied {
             };
             let write = shell.settings.chain_id();
             let chains: Vec<(u64, Vec<String>)> = shell.settings.chains.iter().filter(|c| Some(c.chain_id) != write).map(|c| (c.chain_id, chain::check_nodes(shell, c))).collect();
-            match shell.tasks.spawn(Kind::ChainGas, move || Ok(crate::chainpages::read_gas(chains, who))) {
+            let turn = shell.chain_gas.begin();
+            match shell.tasks.spawn(Kind::ChainGas, move || Ok(crate::chainpages::read_gas(chains, who, turn))) {
                 Spawned::Started => Applied::Started(Kind::ChainGas),
                 Spawned::InFlight => Applied::Refused(Kind::ChainGas),
             }

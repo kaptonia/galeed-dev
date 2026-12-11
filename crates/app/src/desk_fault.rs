@@ -442,6 +442,7 @@ names! {
     AlignNotAdded = crate::align::R_NOT_ADDED => Settings,
     AlignFewNodes = crate::align::R_FEW_NODES => Network,
     AlignLeft = crate::align::R_LEFT => Retry,
+    AlignStartUnfound = crate::align::R_START_UNFOUND => Network,
     Shape = crate::publish::SHAPE => Input,
     SucceedReason = galeed_cli::names::R_SUCCEED_REASON => Input,
     UnknownFile = crate::passscan::WHY_UNKNOWN_FILE => File,

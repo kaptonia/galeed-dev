@@ -143,6 +143,9 @@ impl Settle<'_> {
             self.s.batch.failed = true;
         }
         let more = own && ok && !(self.s.stamp_queue.is_empty() && self.s.wallet_queue.is_empty());
+        if own && !more && self.s.wallet_run == crate::state::WalletRun::Running {
+            self.s.wallet_run = crate::state::WalletRun::Ended;
+        }
         if let Some(k) = self.s.worker.landed_key() {
             if !more {
                 self.s.landed_keys.push((k, ok, galeed_ui::motion::now(ctx)));

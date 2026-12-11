@@ -585,6 +585,9 @@ fn check_runs(s: &mut Shell) -> Applied {
         return Applied::Idle;
     }
     let unsent = left + s.batch.unsent;
+    if s.wallet_run == crate::state::WalletRun::Running {
+        s.wallet_run = crate::state::WalletRun::Ended;
+    }
     s.stamp_queue.clear();
     s.wallet_queue.clear();
     s.batch = crate::state::Batch::default();

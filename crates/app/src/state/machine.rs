@@ -125,10 +125,18 @@ impl Shell {
 
 
     pub fn wallet_read(&mut self) {
+        self.wallet_run_after();
         self.wallet_read_async(None, false);
     }
 
+    pub fn wallet_run_after(&mut self) {
+        if self.wallet_run == crate::state::WalletRun::Ended {
+            self.wallet_run = crate::state::WalletRun::Clearing;
+        }
+    }
+
     pub fn wallet_refresh(&mut self, ctx: Option<&dyn crate::work::Window>, pressed: bool) {
+        self.wallet_run_after();
         self.gas_read_async(None, pressed);
         crate::window::desk::cases::read_chain_then(self, ctx, pressed, Some(|s: &mut Shell, ctx, pressed| s.wallet_read_async(ctx, pressed)));
     }
@@ -200,6 +208,10 @@ impl Shell {
                 }
             }
             Box::new(move |s: &mut Shell| {
+                if s.wallet_run == crate::state::WalletRun::Clearing {
+                    s.wallet_sent.clear();
+                    s.wallet_run = crate::state::WalletRun::Idle;
+                }
                 s.wallet_prefs = crate::wallet::read(&s.data, &addr);
                 s.wallet_rows = rows;
                 let open: Vec<String> = s.wallet_rows.iter().filter(|r| !r.registered()).map(crate::wallet::key_of).collect();
@@ -349,5 +361,42 @@ mod wallet_read_tests {
         assert!(s.wallet_landed, "the wallet read landed");
         assert_eq!(s.wallet_chain_at, crate::chaintime::ChainNow::at(100), "记读起点那份,不记落地时那份");
         assert!(s.wallet_chain_at < s.chain_now, "下次进页即重读");
+    }
+
+    fn landed(s: &mut Shell) {
+        let until = std::time::Instant::now() + std::time::Duration::from_secs(20);
+        while !s.wallet_landed && std::time::Instant::now() < until {
+            s.settle_reads();
+            std::thread::sleep(std::time::Duration::from_millis(20));
+        }
+        assert!(s.wallet_landed, "the wallet read landed");
+    }
+
+    #[test]
+    fn the_withdraw_all_record_stays_through_its_run_and_goes_with_the_first_read_asked_after_it() {
+        use crate::state::WalletRun;
+        let (_turn, d, me) = crate::desk_port::bench::vault(&[10u8; 16], "judge");
+        let mut s = Shell::new(d);
+        s.seat = SEATS[0];
+        s.seat_key = Some(me);
+        s.wallet_sent = vec!["sent".to_string()];
+        s.wallet_run = WalletRun::Running;
+        s.wallet_read();
+        landed(&mut s);
+        assert_eq!(s.wallet_sent, vec!["sent".to_string()], "a read asked while the run goes on keeps the record");
+        s.wallet_run = WalletRun::Ended;
+        s.wallet_landed = false;
+        s.wallet_read_async(None, false);
+        landed(&mut s);
+        assert_eq!((s.wallet_sent.len(), s.wallet_run), (1, WalletRun::Ended), "a read asked before the run ended keeps it");
+        s.wallet_landed = false;
+        s.wallet_read();
+        assert_eq!(s.wallet_run, WalletRun::Clearing);
+        landed(&mut s);
+        assert_eq!((s.wallet_sent.is_empty(), s.wallet_run), (true, WalletRun::Idle), "the first read asked after the run clears it as it lands");
+        s.wallet_sent = vec!["sent".to_string()];
+        s.wallet_run = WalletRun::Ended;
+        s.forget_duty();
+        assert_eq!((s.wallet_sent.is_empty(), s.wallet_run), (true, WalletRun::Idle), "a seat or identity switch clears it");
     }
 }

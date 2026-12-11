@@ -662,6 +662,9 @@ impl Win {
     }
 
     pub(super) fn own_chain_said(&self, cells: &[String]) -> Option<String> {
+        if let Some((_, said)) = self.shell.desk.start_unfound.as_ref().filter(|(c, _)| c == cells) {
+            return Some(said.clone());
+        }
         let j = self.shell.chain_check.as_ref().filter(|j| j.stands(cells))?;
         crate::own::said_of(&j.each).map(|(_, w)| w)
     }
@@ -680,7 +683,10 @@ impl Win {
     }
 
     pub(super) fn own_chain_wanted(&self, cells: &[String]) -> Vec<usize> {
-        let mut want = vec![crate::chainpages::CHAIN, crate::chainpages::FROM, crate::chainpages::NODES];
+        let mut want = vec![crate::chainpages::CHAIN, crate::chainpages::NODES];
+        if self.shell.desk.start_unfound.as_ref().is_some_and(|(c, _)| c == cells) {
+            want.push(crate::chainpages::FROM);
+        }
         want.extend((0..crate::own::Contract::ALL.len()).map(|k| crate::chainpages::CONTRACTS + k));
         want.into_iter().filter(|i| cells.get(*i).is_none_or(|c| c.trim().is_empty())).collect()
     }
@@ -692,7 +698,7 @@ impl Win {
         if let Err(e) = crate::fault::whole_within_ceiling(cell(cp::CHAIN), Key::Tail024) {
             return Some((cp::CHAIN, said(&e)));
         }
-        if let Err(e) = crate::fault::whole_within_ceiling(cell(cp::FROM), Key::Tail025) {
+        if let Some(Err(e)) = (!cell(cp::FROM).trim().is_empty()).then(|| crate::fault::whole_within_ceiling(cell(cp::FROM), Key::Tail025)) {
             return Some((cp::FROM, said(&e)));
         }
         for k in 0..crate::own::Contract::ALL.len() {
@@ -838,7 +844,7 @@ impl Win {
         c.running = true;
         c.said = None;
         c.heard.put(&[]);
-        let what = crate::work::DeskJob::Carry { role: c.role, record: c.record.clone(), at: crate::window::desk::now(), given, legs: Some(c.heard.clone()) };
+        let what = crate::work::DeskJob::Carry { role: c.role, record: c.record.clone(), at: crate::window::desk::now(), given, legs: Some(c.heard.clone()), find: false };
         let started = crate::desk_action::apply(&mut self.shell.desk, Some(ctx), crate::desk_action::Action::Desk { what }).started();
         if let Some(c) = self.shell.desk.carry.as_mut() {
             c.running = started;
